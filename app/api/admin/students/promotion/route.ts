@@ -1,14 +1,15 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
 import { getClassCatalog } from '@/lib/class-catalog';
-import { requestAuditMetadata, writeAdminAudit } from '@/lib/admin-audit';
+import { requestAuditMetadata } from '@/lib/admin-audit';
+import { applyStudentClassDecisions, type ClassDecisionRow } from '@/lib/student-promotion';
 
 export const dynamic = 'force-dynamic';
 
 type Decision = 'promote' | 'demote' | 'repeat';
-type Row = { id: string; admissionNumber: string; name: string; currentClass: string; nextClass: string; action: Decision };
 
 type ClassLevel = { section: number; grade: number; stream: string };
 
@@ -41,7 +42,45 @@ function inferClass(current: string, classes: string[], action: Decision) {
   return matching.find((label) => levelKey(label)?.stream.toUpperCase() === parsed.stream.toUpperCase()) ?? matching.sort()[0] ?? null;
 }
 
+/** Turn a database failure into something the reviewer can act on instead of "Request failed (500)". */
+function failureResponse(error: unknown, stage: string) {
+  console.error(`Student class decisions: ${stage} failed`, error);
+  const message = error instanceof Error ? error.message : '';
+  const code = error instanceof Prisma.PrismaClientKnownRequestError ? error.code : '';
+
+  if (message.includes('EMAXCONNSESSION') || message.includes('max clients reached') || message.includes('too many clients')) {
+    return NextResponse.json(
+      { error: 'The database connection pool is full right now, so nothing was changed. Please retry in a moment.' },
+      { status: 503 },
+    );
+  }
+  if (code === 'P1001' || code === 'P1002' || error instanceof Prisma.PrismaClientInitializationError) {
+    return NextResponse.json(
+      { error: 'The database could not be reached, so nothing was changed. Check that the Supabase project is running, then retry.' },
+      { status: 503 },
+    );
+  }
+  if (code === 'P2028') {
+    return NextResponse.json(
+      { error: 'Saving these decisions took too long and was rolled back. Select fewer students, for example one class at a time, and retry.' },
+      { status: 409 },
+    );
+  }
+  return NextResponse.json(
+    { error: `Could not ${stage}. Nothing was changed; please retry.` },
+    { status: 500 },
+  );
+}
+
 export async function POST(request: NextRequest) {
+  try {
+    return await handlePost(request);
+  } catch (error) {
+    return failureResponse(error, 'prepare or save these class decisions');
+  }
+}
+
+async function handlePost(request: NextRequest) {
   const admin = await requireAdminFromRequest(request);
   if (!admin.ok) return admin.response;
   let body: { mode?: 'preview' | 'apply'; classLevel?: string; decisions?: Array<{ id: string; action: Decision; nextClass?: string; note?: string; expectedClass?: string }> };
@@ -67,7 +106,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Student classes changed after preview. Refresh and review a new preview before applying.' }, { status: 409 });
   }
 
-  const rows: Row[] = [];
+  const rows: ClassDecisionRow[] = [];
   for (const student of scopedStudents) {
     const decision = decisions.find((d) => d.id === student.id)!;
     const currentLabel = [student.classLevel, student.section].filter(Boolean).join(' ');
@@ -75,30 +114,26 @@ export async function POST(request: NextRequest) {
     const destination = decision.nextClass?.trim() || inferred;
     if (!destination) return NextResponse.json({ error: `No destination can be inferred for ${student.admissionNumber}; choose a destination class explicitly.` }, { status: 400 });
     if (destination !== 'graduated' && !classes.includes(destination)) return NextResponse.json({ error: `Destination class "${destination}" is not in the class catalogue.` }, { status: 400 });
-    rows.push({ id: student.id, admissionNumber: student.admissionNumber, name: `${student.user.firstName} ${student.user.lastName}`.trim(), currentClass: currentLabel, nextClass: destination, action: decision.action });
+    rows.push({
+      id: student.id,
+      admissionNumber: student.admissionNumber,
+      name: `${student.user.firstName} ${student.user.lastName}`.trim(),
+      currentClass: currentLabel,
+      nextClass: destination,
+      action: decision.action,
+      note: decision.note?.trim() || null,
+    });
   }
 
   if (body.mode === 'preview') return NextResponse.json({ rows, currentSessionId: session?.id ?? null });
 
-  const metadata = requestAuditMetadata(request);
-  await prisma.$transaction(async (tx) => {
-    for (const row of rows) {
-      const decision = decisions.find((d) => d.id === row.id)!;
-      if (decision.action === 'promote' && row.nextClass === 'graduated') {
-        await tx.student.update({ where: { id: row.id }, data: { status: 'graduated' } });
-      } else if (decision.action !== 'repeat') {
-        const targetMatch = row.nextClass.match(/^(.*?)(?:\\s+([A-Z]))?$/);
-        await tx.student.update({ where: { id: row.id }, data: { classLevel: targetMatch?.[1] ?? row.nextClass, section: targetMatch?.[2] ?? null } });
-      }
-      await tx.studentClassHistory.create({ data: {
-        studentId: row.id, previousClass: row.currentClass, newClass: row.nextClass,
-        action: decision.action, sessionId: session?.id ?? null, note: decision.note?.trim() || null, changedById: admin.userId,
-      } });
-      await writeAdminAudit(tx, {
-        userId: admin.userId, action: `student.${decision.action}`, entityType: 'student', entityId: row.id,
-        oldValues: { class: row.currentClass, status: 'active' }, newValues: { class: row.nextClass, action: decision.action }, ...metadata,
-      });
-    }
-  });
-  return NextResponse.json({ success: true, updated: rows.length });
+  const updated = await prisma.$transaction(
+    (tx) => applyStudentClassDecisions(tx, rows, {
+      userId: admin.userId,
+      sessionId: session?.id ?? null,
+      ...requestAuditMetadata(request),
+    }),
+    { maxWait: 15_000, timeout: 60_000 },
+  );
+  return NextResponse.json({ success: true, updated });
 }
