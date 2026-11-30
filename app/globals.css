@@ -3,84 +3,84 @@
 
 :root {
   /* Warm ivory surfaces and deep academy green */
-  --background: oklch(0.985 0.012 105);
-  --foreground: oklch(0.2 0.02 150);
+  --background: oklch(0.986 0.008 95);
+  --foreground: oklch(0.24 0.03 155);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 150);
+  --card-foreground: oklch(0.24 0.03 155);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.02 150);
+  --popover-foreground: oklch(0.24 0.03 155);
 
-  /* Primary: Deep forest green for a confident, enduring identity */
-  --primary: oklch(0.36 0.09 151);
-  --primary-foreground: oklch(0.99 0 0);
+  /* Primary: deep forest green */
+  --primary: oklch(0.34 0.062 157);
+  --primary-foreground: oklch(0.99 0.004 95);
 
-  /* Secondary: Soft botanical green for highlights and calls to action */
-  --secondary: oklch(0.9 0.1 122);
-  --secondary-foreground: oklch(0.2 0.02 150);
+  /* Secondary: muted sage tint */
+  --secondary: oklch(0.95 0.018 120);
+  --secondary-foreground: oklch(0.27 0.04 155);
 
-  /* Accent: Soft milk white with hint of green */
-  --accent: oklch(0.97 0.01 120);
-  --accent-foreground: oklch(0.2 0.02 150);
+  --accent: oklch(0.965 0.014 105);
+  --accent-foreground: oklch(0.27 0.04 155);
 
-  --muted: oklch(0.96 0.01 120);
-  --muted-foreground: oklch(0.5 0.02 150);
-  --destructive: oklch(0.577 0.245 27.325);
+  --muted: oklch(0.965 0.01 105);
+  --muted-foreground: oklch(0.48 0.02 150);
+  --destructive: oklch(0.55 0.2 27);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.91 0.014 105);
-  --input: oklch(0.9 0.01 120);
-  --ring: oklch(0.36 0.09 151);
+  --border: oklch(0.9 0.012 110);
+  --input: oklch(0.89 0.012 110);
+  --ring: oklch(0.34 0.062 157);
 
-  --chart-1: oklch(0.36 0.09 151);
-  --chart-2: oklch(0.72 0.12 125);
-  --chart-3: oklch(0.6 0.15 140);
-  --chart-4: oklch(0.7 0.12 110);
-  --chart-5: oklch(0.55 0.18 160);
+  --chart-1: oklch(0.34 0.062 157);
+  --chart-2: oklch(0.72 0.13 88);
+  --chart-3: oklch(0.52 0.08 160);
+  --chart-4: oklch(0.8 0.1 100);
+  --chart-5: oklch(0.42 0.06 200);
 
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 
-  --sidebar: oklch(0.99 0.005 120);
-  --sidebar-foreground: oklch(0.2 0.02 150);
-  --sidebar-primary: oklch(0.36 0.09 151);
+  --sidebar: oklch(0.993 0.005 100);
+  --sidebar-foreground: oklch(0.24 0.03 155);
+  --sidebar-primary: oklch(0.34 0.062 157);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.97 0.01 120);
-  --sidebar-accent-foreground: oklch(0.2 0.02 150);
-  --sidebar-border: oklch(0.9 0.01 120);
-  --sidebar-ring: oklch(0.36 0.09 151);
+  --sidebar-accent: oklch(0.96 0.014 110);
+  --sidebar-accent-foreground: oklch(0.24 0.03 155);
+  --sidebar-border: oklch(0.9 0.012 110);
+  --sidebar-ring: oklch(0.34 0.062 157);
 }
 
 .dark {
-  --background: oklch(0.15 0.02 150);
-  --foreground: oklch(0.95 0 0);
-  --card: oklch(0.18 0.02 150);
-  --card-foreground: oklch(0.95 0 0);
-  --popover: oklch(0.18 0.02 150);
-  --popover-foreground: oklch(0.95 0 0);
-  --primary: oklch(0.6 0.15 150);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.75 0.15 120);
-  --secondary-foreground: oklch(0.15 0.02 150);
-  --muted: oklch(0.25 0.02 150);
-  --muted-foreground: oklch(0.65 0.02 150);
-  --accent: oklch(0.3 0.03 150);
-  --accent-foreground: oklch(0.95 0 0);
-  --destructive: oklch(0.5 0.2 27);
-  --destructive-foreground: oklch(0.95 0 0);
-  --border: oklch(0.3 0.02 150);
-  --input: oklch(0.3 0.02 150);
-  --ring: oklch(0.6 0.15 150);
-  --sidebar: oklch(0.18 0.02 150);
-  --sidebar-foreground: oklch(0.95 0 0);
-  --sidebar-primary: oklch(0.6 0.15 150);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.3 0.03 150);
-  --sidebar-accent-foreground: oklch(0.95 0 0);
-  --sidebar-border: oklch(0.3 0.02 150);
-  --sidebar-ring: oklch(0.6 0.15 150);
+  --background: oklch(0.17 0.018 155);
+  --foreground: oklch(0.95 0.006 100);
+  --card: oklch(0.21 0.02 155);
+  --card-foreground: oklch(0.95 0.006 100);
+  --popover: oklch(0.21 0.02 155);
+  --popover-foreground: oklch(0.95 0.006 100);
+  --primary: oklch(0.72 0.09 155);
+  --primary-foreground: oklch(0.16 0.02 155);
+  --secondary: oklch(0.28 0.03 155);
+  --secondary-foreground: oklch(0.95 0.006 100);
+  --muted: oklch(0.26 0.02 155);
+  --muted-foreground: oklch(0.7 0.02 140);
+  --accent: oklch(0.29 0.03 155);
+  --accent-foreground: oklch(0.95 0.006 100);
+  --destructive: oklch(0.6 0.18 27);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.32 0.02 155);
+  --input: oklch(0.32 0.02 155);
+  --ring: oklch(0.72 0.09 155);
+  --sidebar: oklch(0.19 0.02 155);
+  --sidebar-foreground: oklch(0.95 0.006 100);
+  --sidebar-primary: oklch(0.72 0.09 155);
+  --sidebar-primary-foreground: oklch(0.16 0.02 155);
+  --sidebar-accent: oklch(0.28 0.03 155);
+  --sidebar-accent-foreground: oklch(0.95 0.006 100);
+  --sidebar-border: oklch(0.32 0.02 155);
+  --sidebar-ring: oklch(0.72 0.09 155);
 }
 
 @theme inline {
   --font-sans: var(--font-inter);
-  --font-heading: var(--font-poppins);
+  --font-heading: var(--font-display);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -105,6 +105,17 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+
+  /* Institutional brand palette */
+  --color-forest: #0b3d2c;
+  --color-forest-deep: #072a1e;
+  --color-forest-soft: #14523c;
+  --color-cream: #fbf6ea;
+  --color-cream-deep: #f4ecda;
+  --color-gold: #c9a24a;
+  --color-gold-soft: #e3c98c;
+  --color-gold-deep: #a5812f;
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -123,8 +134,12 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
   }
   h1,
   h2,
@@ -132,6 +147,74 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-heading);
+    font-family: var(--font-display);
+    letter-spacing: -0.012em;
+  }
+  ::selection {
+    background-color: #c9a24a33;
+  }
+}
+
+@layer components {
+  /* Small uppercase label above a heading, with a short gold rule */
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-deep;
+  }
+
+  .eyebrow-rule::before,
+  .eyebrow-rule::after {
+    content: "";
+    @apply h-px w-8 bg-gold/60;
+  }
+
+  /* Primary action: solid gold on dark or light backgrounds */
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-gold px-6 text-sm font-semibold text-forest-deep transition-colors duration-200 hover:bg-gold-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-forest disabled:pointer-events-none disabled:opacity-60;
+  }
+
+  /* Secondary action: hairline outline */
+  .btn-outline-light {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-white/35 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:border-gold hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold;
+  }
+
+  .btn-forest {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-forest px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-forest-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60;
+  }
+
+  .surface-cream {
+    @apply bg-cream;
+  }
+
+  .hairline-gold {
+    @apply border-gold/35;
+  }
+}
+
+/* The reference layout uses a gold wedge that separates the hero from the page body. */
+.hero-wedge {
+  position: relative;
+}
+.hero-wedge::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 28px;
+  background: var(--color-cream);
+  clip-path: ellipse(62% 100% at 50% 100%);
+  pointer-events: none;
+  z-index: 20;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
 }

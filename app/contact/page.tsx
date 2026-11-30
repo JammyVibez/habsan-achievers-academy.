@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { MapPin, Phone, Mail, Clock } from "lucide-react"
+import { PageHero } from "@/components/public/page-hero"
 import { fetchMergedPublicSiteContent } from "@/lib/site-content-merge"
 import { SITE_CONTENT_KEYS } from "@/lib/site-content-keys"
 
@@ -17,12 +18,12 @@ export default async function ContactPage() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1">
-        <section className="py-12 bg-primary text-primary-foreground">
-          <div className="container">
-            <h1 className="font-heading font-bold text-4xl md:text-5xl mb-4">Contact Us</h1>
-            <p className="text-lg text-primary-foreground/90">Get in touch with us for any inquiries or information</p>
-          </div>
-        </section>
+        <PageHero
+          eyebrow="Contact"
+          title="Contact Us"
+          subtitle="We would love to hear from you. Reach out for enquiries, support or more information."
+          breadcrumb={[{ href: '/', label: 'Home' }, { label: 'Contact' }]}
+        />
 
         <section className="py-16">
           <div className="container">

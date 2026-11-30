@@ -18,6 +18,7 @@ import {
 import Link from "next/link"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
+import { PageHero } from "@/components/public/page-hero"
 
 // Mock data
 const courses = [
@@ -109,27 +110,20 @@ export default function ELearningPage() {
     <div className="flex min-h-screen flex-col bg-background">
       <SiteHeader />
       <main className="flex-1">
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-primary to-primary/80 text-white py-12">
-        <div className="container">
-          <div className="max-w-3xl">
-            <Badge className="mb-4 bg-white/20 text-white border-white/30">E-Learning Platform</Badge>
-            <h1 className="text-4xl md:text-5xl font-heading font-bold mb-4">Learn Anytime, Anywhere</h1>
-            <p className="text-lg text-white/90 mb-6">
-              Access your courses, watch video lessons, complete assignments, and track your progress all in one place.
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <Button size="lg" variant="secondary">
-                <Play className="mr-2 h-5 w-5" />
-                Continue Learning
-              </Button>
-              <Button size="lg" variant="outline" className="bg-white/10 border-white/30 text-white hover:bg-white/20">
-                Browse Courses
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="E-Learning platform"
+        title="Learn Anytime, Anywhere"
+        subtitle="Access your courses, watch video lessons, complete assignments and track your progress in one place."
+        breadcrumb={[{ href: '/', label: 'Home' }, { label: 'E-Learning' }]}
+      >
+        <button type="button" className="btn-gold h-11 px-5 text-[13px]">
+          <Play className="h-4 w-4" aria-hidden="true" />
+          Continue Learning
+        </button>
+        <button type="button" className="btn-outline-light h-11 px-5 text-[13px]">
+          Browse Courses
+        </button>
+      </PageHero>
 
       <div className="container py-8">
         <div className="grid lg:grid-cols-[1fr_300px] gap-6">

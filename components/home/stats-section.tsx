@@ -1,43 +1,46 @@
-import { Users, GraduationCap, Award, BookOpen } from "lucide-react"
+import { Users, GraduationCap, BookOpen } from "lucide-react"
+import { prisma } from "@/lib/prisma"
 
-const stats = [
-  {
-    icon: Users,
-    value: "500+",
-    label: "Students Enrolled",
-  },
-  {
-    icon: GraduationCap,
-    value: "50+",
-    label: "Qualified Teachers",
-  },
-  {
-    icon: Award,
-    value: "95%",
-    label: "Success Rate",
-  },
-  {
-    icon: BookOpen,
-    value: "15+",
-    label: "Years of Excellence",
-  },
-]
+/**
+ * School facts shown on the homepage. Values come from the database so the page
+ * never advertises figures that do not exist; if the database is unreachable the
+ * section is omitted rather than showing invented numbers.
+ */
+export async function StatsSection() {
+  let students = 0
+  let teachers = 0
+  let subjects = 0
 
-export function StatsSection() {
+  try {
+    const [studentCount, teacherCount, subjectCount] = await Promise.all([
+      prisma.student.count({ where: { status: "active" } }),
+      prisma.teacher.count({ where: { status: "active" } }),
+      prisma.subject.count({ where: { isActive: true } }),
+    ])
+    students = studentCount
+    teachers = teacherCount
+    subjects = subjectCount
+  } catch {
+    return null
+  }
+
+  const stats = [
+    { icon: GraduationCap, value: students, label: "Students enrolled" },
+    { icon: Users, value: teachers, label: "Teaching staff" },
+    { icon: BookOpen, value: subjects, label: "Subjects offered" },
+  ]
+
   return (
-    <section className="relative overflow-hidden bg-emerald-950 py-14 text-primary-foreground md:py-16">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(132,204,22,0.12),transparent_45%)]" />
-      <div className="container relative">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-4 md:gap-4">
-          {stats.map((stat, index) => (
-            <div key={index} className="text-center">
-              <div className="flex justify-center mb-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-lime-200">
-                  <stat.icon className="h-7 w-7" />
-                </div>
-              </div>
-              <div className="mb-1 font-heading text-3xl font-semibold tracking-tight md:text-4xl">{stat.value}</div>
-              <div className="text-xs text-primary-foreground/65 sm:text-sm">{stat.label}</div>
+    <section aria-label="Our school in numbers" className="border-y border-forest/10 bg-cream-deep py-12 md:py-14">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="grid grid-cols-3 gap-4">
+          {stats.map((stat) => (
+            <div key={stat.label} className="flex flex-col items-center text-center">
+              <stat.icon className="mb-3 h-6 w-6 text-gold-deep" strokeWidth={1.6} aria-hidden="true" />
+              <p className="font-heading text-3xl font-semibold text-forest md:text-4xl">
+                {new Intl.NumberFormat("en-NG").format(stat.value)}
+              </p>
+              <p className="mt-1 text-[11px] uppercase tracking-[0.16em] text-forest/55 sm:text-xs">{stat.label}</p>
             </div>
           ))}
         </div>

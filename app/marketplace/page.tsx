@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Image from "next/image"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
+import { PageHero } from "@/components/public/page-hero"
 
 // Mock data
 const products = [
@@ -76,14 +77,16 @@ export default function MarketplacePage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <SiteHeader />
-      <main className="flex-1">
+      <main className="flex-1 bg-cream">
+      <PageHero
+        eyebrow="School shop"
+        title="School Marketplace"
+        subtitle="Purchase school items, uniforms and textbooks from the academy."
+        breadcrumb={[{ href: '/', label: 'Home' }, { label: 'Marketplace' }]}
+      />
       <div className="container mx-auto px-4 py-8">
         <div className="space-y-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-balance">School Marketplace</h1>
-              <p className="text-muted-foreground">Purchase school items, uniforms, and books</p>
-            </div>
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-end">
             <Button>
               <ShoppingCart className="mr-2 h-4 w-4" />
               View Cart (0)

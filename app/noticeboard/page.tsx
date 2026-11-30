@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Bell, Calendar, Users } from 'lucide-react';
 import { listPublishedNotices } from '@/lib/notices';
+import { PageHero } from '@/components/public/page-hero';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,12 +27,14 @@ export default async function NoticeboardPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="flex-1 py-12 bg-muted/30">
-        <div className="container max-w-4xl">
-          <div className="text-center mb-8">
-            <h1 className="font-heading font-bold text-4xl mb-4">Noticeboard</h1>
-            <p className="text-muted-foreground text-lg">Stay updated with school announcements and news</p>
-          </div>
+      <main className="flex-1 bg-cream">
+        <PageHero
+          eyebrow="News & events"
+          title="Noticeboard"
+          subtitle="Stay updated with school announcements, events and important dates."
+          breadcrumb={[{ href: '/', label: 'Home' }, { label: 'News' }]}
+        />
+        <div className="container max-w-4xl py-12">
 
           {notices.length === 0 ? (
             <Card>

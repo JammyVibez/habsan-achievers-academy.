@@ -21,6 +21,11 @@ export async function getAdminDashboardSnapshot() {
     newTeachersThisMonth,
     recentApps,
     recentUsers,
+    studentsByClassRaw,
+    currentSession,
+    currentTerm,
+    attendanceToday,
+    pendingAdmissions,
   ] = await Promise.all([
     prisma.student.count(),
     prisma.teacher.count(),
@@ -57,6 +62,25 @@ export async function getAdminDashboardSnapshot() {
         createdAt: true,
       },
     }),
+    prisma.student.groupBy({
+      by: ['classLevel'],
+      where: { status: 'active' },
+      _count: { _all: true },
+    }),
+    prisma.academicSession.findFirst({
+      where: { isCurrent: true },
+      select: { sessionName: true, startDate: true, endDate: true },
+    }),
+    prisma.term.findFirst({
+      where: { isCurrent: true },
+      select: { termName: true, startDate: true, endDate: true },
+    }),
+    prisma.attendance.groupBy({
+      by: ['status'],
+      where: { date: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } },
+      _count: { _all: true },
+    }),
+    prisma.admissionApplication.count({ where: { status: 'pending' } }),
   ]);
 
   const revenueNgn = decimalToNumber(paidPinsAgg._sum.amount ?? 0);
@@ -84,6 +108,17 @@ export async function getAdminDashboardSnapshot() {
   activityRows.sort((a, b) => b.at - a.at);
   const activities = activityRows.slice(0, 8).map(({ at: _at, ...rest }) => rest);
 
+  const studentsByClass = studentsByClassRaw
+    .map((row) => ({ classLevel: row.classLevel, count: row._count._all }))
+    .sort((a, b) => a.classLevel.localeCompare(b.classLevel, undefined, { numeric: true }));
+
+  const attendanceTotals = attendanceToday.reduce<Record<string, number>>((acc, row) => {
+    acc[row.status] = row._count._all;
+    return acc;
+  }, {});
+  const markedToday = Object.values(attendanceTotals).reduce((sum, value) => sum + value, 0);
+  const presentToday = (attendanceTotals.present ?? 0) + (attendanceTotals.late ?? 0);
+
   return {
     studentCount,
     teacherCount,
@@ -92,6 +127,18 @@ export async function getAdminDashboardSnapshot() {
     newStudentsThisMonth,
     newTeachersThisMonth,
     activities,
+    studentsByClass,
+    currentSession: currentSession?.sessionName ?? null,
+    currentTerm: currentTerm?.termName ?? null,
+    attendance: {
+      marked: markedToday,
+      present: presentToday,
+      absent: attendanceTotals.absent ?? 0,
+      late: attendanceTotals.late ?? 0,
+      excused: attendanceTotals.excused ?? 0,
+      rate: markedToday > 0 ? Math.round((presentToday / markedToday) * 100) : null,
+    },
+    pendingAdmissions,
   };
 }
 

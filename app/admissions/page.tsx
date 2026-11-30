@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
+import { PageHero } from "@/components/public/page-hero"
 import { AdmissionInfo } from "@/components/admissions/admission-info"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, FileText, CheckCircle } from "lucide-react"
@@ -12,23 +13,21 @@ export default function AdmissionsPage() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1">
-        <section className="py-12 bg-primary text-primary-foreground">
-          <div className="container">
-            <div className="max-w-3xl">
-              <h1 className="font-heading font-bold text-4xl md:text-5xl mb-4">Admissions</h1>
-              <p className="text-lg text-primary-foreground/90 mb-6">
-                Join HABSAN ACHIEVERS ACADEMY and give your child the gift of quality education. Contact our admissions
-                office for current application availability and important dates.
-              </p>
-              <Button asChild size="lg" variant="secondary">
-                <Link href="/admissions/apply">
-                  Start Application
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </section>
+        <PageHero
+          eyebrow="Admissions"
+          title="Join Our Family"
+          subtitle="Give your child a strong start in life. Our admissions process is simple and transparent, from enquiry to confirmation."
+          breadcrumb={[{ href: '/', label: 'Home' }, { label: 'Admissions' }]}
+          image="/nigerian-school-children-learning-happily.jpg"
+        >
+          <Link href="/admissions/apply" className="btn-gold h-11 px-5 text-[13px]">
+            Begin Admission Inquiry
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <Link href="/contact" className="btn-outline-light h-11 px-5 text-[13px]">
+            Speak with Admissions
+          </Link>
+        </PageHero>
 
         <section className="py-16">
           <div className="container">

@@ -1,7 +1,6 @@
 'use client';
 
-import { Card, CardContent } from '@/components/ui/card';
-import { ArrowUpRight, Quote } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { SITE_CONTENT_KEYS } from '@/lib/site-content-keys';
 import { getDefaultPublicSiteContent } from '@/lib/site-content-defaults';
@@ -32,43 +31,40 @@ export function PrincipalMessageSection() {
   }, []);
 
   return (
-    <section className="bg-[#f2f4ed] py-20 md:py-28">
-      <div className="container">
-        <div className="grid items-center gap-10 md:grid-cols-[0.92fr_1.08fr] md:gap-16">
-          <div>
-            <div className="relative mx-auto w-full max-w-lg">
-              <div aria-hidden="true" className="absolute -bottom-4 -left-4 h-full w-full rounded-[2rem] border border-primary/20" />
-              <img src={data.image || '/placeholder.svg'} alt="Principal of Habsan Achievers Academy" className="relative aspect-[4/5] w-full rounded-[2rem] object-cover shadow-xl shadow-emerald-950/10" />
-              <div className="absolute -bottom-2 right-4 rounded-2xl border border-white/60 bg-background/95 px-5 py-4 shadow-lg backdrop-blur sm:-right-8 sm:bottom-7">
-                <p className="font-heading text-lg font-semibold text-primary">Growing with purpose</p>
-                <p className="mt-1 text-xs text-muted-foreground">A school community that cares</p>
-              </div>
-            </div>
+    <section className="bg-white py-16 md:py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="grid items-center gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+          <div className="relative mx-auto w-full max-w-sm lg:max-w-none">
+            <div aria-hidden="true" className="absolute -left-3 -top-3 h-full w-full rounded-md border border-gold/50" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={data.image || '/placeholder.svg'}
+              alt="Principal of Habsan Achievers Academy"
+              className="relative aspect-[4/5] w-full rounded-md object-cover"
+            />
           </div>
+
           <div>
-            <div className="mb-6">
-              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-primary">A word from our leadership</p>
-              <div className="flex items-start gap-3">
-                <Quote className="mt-1 h-7 w-7 shrink-0 text-primary/45" />
-                <h2 className="font-heading text-3xl font-semibold leading-tight tracking-tight md:text-4xl">{data.heading}</h2>
-              </div>
+            <p className="eyebrow eyebrow-rule">From our leadership</p>
+            <h2 className="mt-4 font-heading text-3xl font-semibold leading-tight tracking-tight text-forest sm:text-4xl">
+              {data.heading}
+            </h2>
+
+            <div className="mt-6 space-y-4 border-l-2 border-gold/40 pl-5">
+              {data.paragraphs.map((paragraph, index) => (
+                <p key={index} className="text-[15px] leading-relaxed text-forest/70">
+                  {paragraph}
+                </p>
+              ))}
             </div>
-            <Card className="rounded-2xl border-border/60 bg-background/80 shadow-sm">
-              <CardContent className="p-6 md:p-8">
-                {data.paragraphs.map((p, i) => (
-                  <p key={i} className="mb-4 leading-relaxed text-muted-foreground last:mb-6">
-                    {p}
-                  </p>
-                ))}
-                <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-5">
-                  <div>
-                    <p className="font-heading text-lg font-semibold">{data.signatureName}</p>
-                    <p className="text-sm text-muted-foreground">{data.signatureTitle}</p>
-                  </div>
-                  <ArrowUpRight className="h-5 w-5 shrink-0 text-primary/60" />
-                </div>
-              </CardContent>
-            </Card>
+
+            <div className="mt-6 flex items-center justify-between gap-4 border-t border-forest/10 pt-5">
+              <div>
+                <p className="font-heading text-lg font-semibold text-forest">{data.signatureName}</p>
+                <p className="text-sm text-forest/55">{data.signatureTitle}</p>
+              </div>
+              <ArrowUpRight className="h-5 w-5 shrink-0 text-gold-deep" aria-hidden="true" />
+            </div>
           </div>
         </div>
       </div>

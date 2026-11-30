@@ -65,19 +65,22 @@ export function getDefaultPublicSiteContent(): PublicSiteContent {
     [SITE_CONTENT_KEYS.hero]: {
       slides: [
         {
-          title: 'Welcome to HABSAN ACHIEVERS ACADEMY',
-          subtitle: 'Nurturing Excellence, Building Future Leaders',
-          image: '/nigerian-school-children-learning-happily.jpg',
+          title: 'Shaping Minds. Building Futures.',
+          subtitle:
+            'At Habsan Achievers Academy we nurture knowledge, character, confidence and excellence — preparing every learner to thrive in a changing world.',
+          image: '/happy-school-children-in-blue-uniform.jpg',
         },
         {
-          title: 'Quality Education for All',
-          subtitle: 'From Pre-Nursery to Secondary School',
+          title: 'Quality Education. Lasting Values.',
+          subtitle:
+            'From Pre-Nursery to Senior Secondary, our curriculum builds strong foundations and the discipline to go further.',
           image: '/modern-classroom-with-diverse-students.jpg',
         },
         {
-          title: 'Join Our Community',
-          subtitle: 'Join a community where every learner can thrive.',
-          image: '/happy-school-children-in-blue-uniform.jpg',
+          title: 'A Community. A Purpose.',
+          subtitle:
+            'Join a school community where every learner is known by name and encouraged to discover their own potential.',
+          image: '/nigerian-school-children-learning-happily.jpg',
         },
       ],
     },

@@ -1,6 +1,6 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
-import { Inter, Poppins } from "next/font/google"
+import { Inter, Playfair_Display, Poppins } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Suspense } from "react"
 import { NetworkStatusProvider } from "@/components/offline/network-status-provider"
@@ -16,6 +16,13 @@ const poppins = Poppins({
   weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
   variable: "--font-poppins",
+  display: "swap",
+})
+
+const display = Playfair_Display({
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  variable: "--font-display",
   display: "swap",
 })
 
@@ -53,7 +60,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`font-sans ${inter.variable} ${poppins.variable} antialiased`}>
+      <body className={`font-sans ${inter.variable} ${poppins.variable} ${display.variable} antialiased`}>
         <NetworkStatusProvider>
           <Suspense fallback={<div>Loading...</div>}>{children}</Suspense>
         </NetworkStatusProvider>

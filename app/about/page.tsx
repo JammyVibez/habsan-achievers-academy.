@@ -1,5 +1,6 @@
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
+import { PageHero } from '@/components/public/page-hero';
 import { Card, CardContent } from '@/components/ui/card';
 import { Target, Eye, Award, Users } from 'lucide-react';
 import { fetchMergedPublicSiteContent } from '@/lib/site-content-merge';
@@ -21,14 +22,13 @@ export default async function AboutPage() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1">
-        <section className="bg-primary py-12 text-primary-foreground">
-          <div className="container">
-            <h1 className="mb-4 font-heading text-4xl font-bold md:text-5xl">About Us</h1>
-            <p className="max-w-3xl text-lg text-primary-foreground/90">
-              Learn more about HABSAN ACHIEVERS ACADEMY and our commitment to excellence in education
-            </p>
-          </div>
-        </section>
+        <PageHero
+          eyebrow="Our school"
+          title="About Habsan Achievers Academy"
+          subtitle="Learn more about our community and our commitment to excellence in education."
+          breadcrumb={[{ href: '/', label: 'Home' }, { label: 'About' }]}
+          image="/school-assembly-students-in-uniform.jpg"
+        />
 
         <section className="py-16">
           <div className="container">

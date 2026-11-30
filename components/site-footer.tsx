@@ -1,9 +1,39 @@
 import Link from 'next/link';
-import { Facebook, Twitter, Instagram, Mail, Phone, MapPin } from 'lucide-react';
+import { Facebook, Twitter, Instagram, Mail, Phone, MapPin, ArrowUpRight } from 'lucide-react';
 import { fetchMergedPublicSiteContent } from '@/lib/site-content-merge';
 import { SITE_CONTENT_KEYS } from '@/lib/site-content-keys';
 import { getDefaultPublicSiteContent } from '@/lib/site-content-defaults';
 import { SchoolLogo } from '@/components/brand/school-logo';
+
+const footerColumns = [
+  {
+    title: 'Our School',
+    links: [
+      { href: '/about', label: 'About Us' },
+      { href: '/our-story', label: 'Academics' },
+      { href: '/gallery', label: 'School Life' },
+      { href: '/noticeboard', label: 'News & Events' },
+    ],
+  },
+  {
+    title: 'Families',
+    links: [
+      { href: '/admissions', label: 'Admissions' },
+      { href: '/results', label: 'Check Results' },
+      { href: '/e-learning', label: 'E-Learning' },
+      { href: '/marketplace', label: 'Marketplace' },
+    ],
+  },
+  {
+    title: 'Access',
+    links: [
+      { href: '/login', label: 'Portal Login' },
+      { href: '/contact', label: 'Contact Us' },
+      { href: '/pin-shop', label: 'PIN Shop' },
+      { href: '/offline', label: 'Offline Mode' },
+    ],
+  },
+];
 
 export async function SiteFooter() {
   let contact = getDefaultPublicSiteContent()[SITE_CONTENT_KEYS.contact];
@@ -15,116 +45,82 @@ export async function SiteFooter() {
   }
 
   return (
-    <footer className="border-t border-border bg-muted/30">
-      <div className="container py-12">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <div className="mb-4">
-              <SchoolLogo size={48} showWordmark />
-            </div>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Nurturing excellence and building future leaders through quality education from Pre-Nursery to Secondary
-              School.
+    <footer className="bg-forest text-white">
+      <div className="mx-auto max-w-7xl px-4 pb-24 pt-14 sm:px-6 md:pt-16 lg:pb-8">
+        <div className="grid grid-cols-1 gap-10 border-b border-white/10 pb-12 md:grid-cols-2 lg:grid-cols-5">
+          <div className="lg:col-span-2">
+            <SchoolLogo size={56} />
+            <p className="mt-5 max-w-sm font-heading text-xl leading-snug text-white">
+              Shaping minds. Building futures.
             </p>
-          </div>
-
-          <div>
-            <h3 className="mb-4 font-heading font-semibold">Quick Links</h3>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <Link href="/about" className="text-muted-foreground transition-colors hover:text-primary">
-                  About Us
-                </Link>
-              </li>
-              <li>
-                <Link href="/admissions" className="text-muted-foreground transition-colors hover:text-primary">
-                  Admissions
-                </Link>
-              </li>
-              <li>
-                <Link href="/results" className="text-muted-foreground transition-colors hover:text-primary">
-                  Check Results
-                </Link>
-              </li>
-              <li>
-                <Link href="/gallery" className="text-muted-foreground transition-colors hover:text-primary">
-                  Gallery
-                </Link>
-              </li>
-              <li>
-                <Link href="/marketplace" className="text-muted-foreground transition-colors hover:text-primary">
-                  Marketplace
-                </Link>
-              </li>
-              <li>
-                <Link href="/noticeboard" className="text-muted-foreground transition-colors hover:text-primary">
-                  Noticeboard
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="mb-4 font-heading font-semibold">Contact Us</h3>
-            <ul className="space-y-3 text-sm">
-              <li className="flex items-start gap-2">
-                <MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
-                <span className="whitespace-pre-line text-muted-foreground">{contact.address}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Phone className="h-4 w-4 flex-shrink-0 text-primary" />
-                <span className="text-muted-foreground">{contact.phone}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 flex-shrink-0 text-primary" />
-                <span className="text-muted-foreground">{contact.email}</span>
-              </li>
-            </ul>
-            <p className="mt-3 text-xs text-muted-foreground">{contact.office_hours}</p>
-          </div>
-
-          <div>
-            <h3 className="mb-4 font-heading font-semibold">Follow Us</h3>
-            <div className="flex gap-3">
-              <Link
-                href="#"
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent transition-colors hover:bg-primary hover:text-primary-foreground"
-              >
-                <Facebook className="h-4 w-4" />
-              </Link>
-              <Link
-                href="#"
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent transition-colors hover:bg-primary hover:text-primary-foreground"
-              >
-                <Twitter className="h-4 w-4" />
-              </Link>
-              <Link
-                href="#"
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent transition-colors hover:bg-primary hover:text-primary-foreground"
-              >
-                <Instagram className="h-4 w-4" />
-              </Link>
-            </div>
-            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-              Stay connected with us for updates, news, and announcements.
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/65">
+              A leading Nigerian private school offering quality education from Pre-Nursery through Senior Secondary,
+              grounded in knowledge, discipline and excellence.
             </p>
+            <div className="mt-6 flex gap-2.5">
+              {[Facebook, Twitter, Instagram].map((Icon, index) => (
+                <span
+                  key={index}
+                  className="flex h-9 w-9 items-center justify-center rounded-md border border-white/15 text-white/70"
+                  aria-hidden="true"
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {footerColumns.map((column) => (
+            <div key={column.title}>
+              <h3 className="font-heading text-sm font-semibold uppercase tracking-[0.16em] text-gold">{column.title}</h3>
+              <ul className="mt-4 space-y-2.5 text-sm">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="text-white/65 transition-colors hover:text-white">
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-8 pt-10 md:grid-cols-3">
+          <div className="flex items-start gap-3">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">Campus</p>
+              <p className="mt-1 whitespace-pre-line text-sm text-white/70">{contact.address}</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <Phone className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">Admissions office</p>
+              <p className="mt-1 text-sm text-white/70">{contact.phone}</p>
+              <p className="text-xs text-white/45">{contact.office_hours}</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <Mail className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">Email</p>
+              <p className="mt-1 break-all text-sm text-white/70">{contact.email}</p>
+            </div>
           </div>
         </div>
 
-        <div className="mt-8 border-t border-border pt-8">
-          <div className="flex flex-col items-center justify-between gap-4 text-sm text-muted-foreground md:flex-row">
-            <p>&copy; {new Date().getFullYear()} HABSAN ACHIEVERS ACADEMY. All rights reserved.</p>
-            <div className="flex gap-4">
-              <Link href="/privacy" className="transition-colors hover:text-primary">
-                Privacy Policy
-              </Link>
-              <Link href="/terms" className="transition-colors hover:text-primary">
-                Terms of Service
-              </Link>
-            </div>
-          </div>
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/45 sm:flex-row sm:items-center">
+          <p>&copy; {new Date().getFullYear()} Habsan Achievers Academy, Gajiri. All rights reserved.</p>
+          <Link href="/admissions" className="inline-flex items-center gap-1.5 font-semibold text-gold transition-colors hover:text-gold-soft">
+            Begin an application <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
         </div>
       </div>
+
+      {/* Space for the fixed mobile navigation bar */}
+      <div className="h-14 lg:hidden" aria-hidden="true" />
     </footer>
   );
 }

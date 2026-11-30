@@ -15,40 +15,69 @@ import Link from "next/link"
 import { dashboardLogout } from "@/lib/dashboard-logout"
 import { cn } from "@/lib/utils"
 
-export function AdminHeader({ className }: { className?: string }) {
+export function AdminHeader({
+  className,
+  name = "Administrator",
+  email,
+}: {
+  className?: string
+  name?: string
+  email?: string
+}) {
+  const initials = name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("")
+
   return (
-    <header className={cn("h-16 border-b border-border bg-card flex items-center justify-between px-3 sm:px-4 md:px-6", className)}>
+    <header
+      className={cn(
+        "flex h-14 items-center justify-between border-b border-border bg-card px-4 sm:px-6",
+        className,
+      )}
+    >
       <div className="min-w-0">
-        <h1 className="font-heading font-semibold text-xl">Admin Dashboard</h1>
-        <p className="hidden md:block text-sm text-muted-foreground">Manage your school system</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-deep">
+          Habsan Achievers Academy
+        </p>
+        <p className="truncate font-heading text-[13px] font-semibold text-forest">
+          School management console
+        </p>
       </div>
 
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5" />
-          <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-destructive" />
+      <div className="flex items-center gap-1.5">
+        <Button asChild variant="ghost" size="icon" className="h-9 w-9" aria-label="Open noticeboard">
+          <Link href="/admin/noticeboard">
+            <Bell className="h-[18px] w-[18px] text-forest/70" strokeWidth={1.8} />
+          </Link>
         </Button>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="flex items-center gap-2">
-              <Avatar className="h-8 w-8">
-                <AvatarImage src="/placeholder.svg" />
-                <AvatarFallback>SA</AvatarFallback>
+            <Button variant="ghost" className="h-9 gap-2 px-1.5 sm:px-2">
+              <Avatar className="h-7 w-7 ring-1 ring-forest/10">
+                <AvatarImage src="/placeholder.svg" alt="" />
+                <AvatarFallback className="bg-forest text-[11px] font-semibold text-white">
+                  {initials || "AA"}
+                </AvatarFallback>
               </Avatar>
-              <div className="text-left hidden md:block">
-                <div className="text-sm font-medium">System Admin</div>
-                <div className="text-xs text-muted-foreground">admin@habsan.edu.ng</div>
-              </div>
+              <span className="hidden text-left sm:block">
+                <span className="block text-[12px] font-medium leading-tight text-forest">{name}</span>
+                <span className="block text-[10.5px] leading-tight text-muted-foreground">
+                  {email ?? "Administrator"}
+                </span>
+              </span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuLabel>My account</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link href="/admin/profile">
+              <Link href="/admin/id-card">
                 <User className="mr-2 h-4 w-4" />
-                Profile
+                ID card
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>

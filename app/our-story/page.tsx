@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
+import { PageHero } from "@/components/public/page-hero"
 import { BookOpen, Award, Sparkles, Target, Heart, Lightbulb, Trophy } from "lucide-react"
 
 const phases = [
@@ -109,21 +110,13 @@ export default function OurStoryPage() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1">
-      {/* Hero Section */}
-      <section className="relative py-20 bg-gradient-to-br from-primary to-primary/80 text-white">
-        <div className="container">
-          <div className="max-w-3xl mx-auto text-center">
-            <Badge className="mb-4 bg-white/20 text-white border-white/30">Our Journey</Badge>
-            <h1 className="text-4xl md:text-5xl font-heading font-bold mb-6 text-balance">
-              The HABSAN ACHIEVERS Story
-            </h1>
-            <p className="text-lg text-white/90 leading-relaxed">
-              From humble beginnings to becoming one of Nigeria's leading educational institutions, our journey has been
-              guided by a commitment to excellence, innovation, and nurturing young minds.
-            </p>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Academics"
+        title="The Habsan Achievers Story"
+        subtitle="From humble beginnings to one of Nigeria's leading educational institutions, our journey has been guided by excellence, innovation and the nurturing of young minds."
+        breadcrumb={[{ href: '/', label: 'Home' }, { label: 'Academics' }]}
+        image="/modern-classroom-with-diverse-students.jpg"
+      />
 
       {/* Mission & Vision */}
       <section className="py-16 bg-background">
