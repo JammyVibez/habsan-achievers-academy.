@@ -95,18 +95,21 @@ export function HeroSection() {
             {active.subtitle}
           </p>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Link href="/about" className="btn-gold h-12 px-6">
+          <div className="mt-8 flex items-center gap-2.5 sm:gap-3">
+            <Link href="/about" className="btn-gold h-12 flex-1 px-4 text-[12.5px] sm:flex-none sm:px-6 sm:text-sm">
               Explore Our School
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="hidden h-4 w-4 sm:block" aria-hidden="true" />
             </Link>
-            <Link href="/admissions" className="btn-outline-light h-12 px-6">
+            <Link
+              href="/admissions"
+              className="btn-outline-light h-12 flex-1 px-4 text-[12.5px] sm:flex-none sm:px-6 sm:text-sm"
+            >
               Admissions Inquiry
             </Link>
           </div>
 
           {len > 1 ? (
-            <div className="mt-9 flex items-center gap-4">
+            <div className="mt-9 flex items-center justify-center gap-3 sm:justify-start sm:gap-4">
               <div className="flex items-center gap-2" aria-label={`Slide ${safeIndex + 1} of ${len}`}>
                 {slides.map((slide, index) => (
                   <button
@@ -121,7 +124,7 @@ export function HeroSection() {
                   />
                 ))}
               </div>
-              <div className="ml-1 flex items-center gap-1.5">
+              <div className="ml-1 hidden items-center gap-1.5 sm:flex">
                 <button
                   type="button"
                   onClick={prevSlide}

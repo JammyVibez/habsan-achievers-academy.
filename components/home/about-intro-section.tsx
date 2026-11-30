@@ -43,8 +43,8 @@ export function AboutIntroSection() {
             <div aria-hidden="true" className="absolute -bottom-4 -left-4 h-32 w-32 border-b-2 border-l-2 border-gold/50 sm:h-40 sm:w-40" />
             <div className="relative overflow-hidden rounded-lg">
               <Image
-                src="/school-assembly-students-in-uniform.jpg"
-                alt="Habsan Achievers Academy students at morning assembly"
+                src="/nigerian-school-children-learning-happily.jpg"
+                alt="Habsan Achievers Academy pupils learning in class"
                 width={1024}
                 height={1024}
                 className="h-[280px] w-full object-cover sm:h-[360px] lg:h-[420px]"

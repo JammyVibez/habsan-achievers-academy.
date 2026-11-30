@@ -27,7 +27,7 @@ export default async function AboutPage() {
           title="About Habsan Achievers Academy"
           subtitle="Learn more about our community and our commitment to excellence in education."
           breadcrumb={[{ href: '/', label: 'Home' }, { label: 'About' }]}
-          image="/school-assembly-students-in-uniform.jpg"
+          image="/nigerian-students-in-classroom-learning.jpg"
         />
 
         <section className="py-16">

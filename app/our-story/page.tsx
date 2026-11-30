@@ -115,7 +115,7 @@ export default function OurStoryPage() {
         title="The Habsan Achievers Story"
         subtitle="From humble beginnings to one of Nigeria's leading educational institutions, our journey has been guided by excellence, innovation and the nurturing of young minds."
         breadcrumb={[{ href: '/', label: 'Home' }, { label: 'Academics' }]}
-        image="/modern-classroom-with-diverse-students.jpg"
+        image="/nigerian-students-in-classroom-learning.jpg"
       />
 
       {/* Mission & Vision */}

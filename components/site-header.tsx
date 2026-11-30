@@ -9,7 +9,6 @@ import { MobileBottomNav } from "@/components/public/mobile-bottom-nav"
 import { cn } from "@/lib/utils"
 
 const primaryLinks = [
-  { href: "/", label: "Home" },
   { href: "/about", label: "About" },
   { href: "/our-story", label: "Academics" },
   { href: "/admissions", label: "Admissions" },
@@ -66,33 +65,35 @@ export function SiteHeader() {
             className="flex shrink-0 items-center gap-3 text-white"
             aria-label="Habsan Achievers Academy home"
           >
-            <SchoolLogo size={52} priority className="drop-shadow-sm" />
+            <span className="rounded-sm bg-white p-1 shadow-sm shadow-black/20 ring-1 ring-white/30">
+              <SchoolLogo size={44} priority />
+            </span>
             <span className="flex flex-col leading-none">
-              <span className="font-heading text-[15px] font-semibold uppercase leading-tight tracking-[0.12em] sm:text-lg">
+              <span className="font-heading text-[14px] font-semibold uppercase leading-tight tracking-[0.1em] sm:text-[15px] lg:text-base lg:tracking-[0.12em]">
                 Habsan
                 <span className="block sm:inline"> Achievers</span>
                 <span className="block text-[13px] tracking-[0.18em] sm:text-base">Academy</span>
               </span>
-              <span className="mt-1 hidden font-serif text-[11px] italic text-gold-soft sm:block">
+              <span className="mt-1 hidden font-serif text-[11px] italic text-gold-soft xl:block">
                 Shaping Minds. Building Futures.
               </span>
             </span>
           </Link>
 
-          <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Main navigation" className="hidden items-center gap-0.5 lg:flex">
             {primaryLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "relative px-3 py-2 text-[13px] font-medium tracking-wide transition-colors xl:px-4 xl:text-sm",
+                  "relative px-2.5 py-2 text-[13px] font-medium tracking-wide transition-colors xl:px-3.5 xl:text-sm",
                   isActive(pathname, link.href) ? "text-gold" : "text-white/80 hover:text-white",
                 )}
                 aria-current={isActive(pathname, link.href) ? "page" : undefined}
               >
                 {link.label}
                 {isActive(pathname, link.href) ? (
-                  <span aria-hidden="true" className="absolute inset-x-3 -bottom-0.5 h-px bg-gold xl:inset-x-4" />
+                  <span aria-hidden="true" className="absolute inset-x-2.5 -bottom-0.5 h-px bg-gold xl:inset-x-3.5" />
                 ) : null}
               </Link>
             ))}
@@ -117,9 +118,10 @@ export function SiteHeader() {
           <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/admissions"
-              className="hidden h-11 items-center justify-center rounded-md bg-gold px-5 text-[13px] font-semibold tracking-wide text-forest-deep transition-colors hover:bg-gold-soft md:inline-flex"
+              className="hidden h-11 items-center justify-center rounded-md bg-gold px-4 text-[13px] font-semibold tracking-wide text-forest-deep transition-colors hover:bg-gold-soft lg:inline-flex xl:px-5"
             >
-              Admissions Inquiry
+              <span className="xl:hidden">Apply</span>
+              <span className="hidden xl:inline">Admissions Inquiry</span>
             </Link>
             <button
               type="button"

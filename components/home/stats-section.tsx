@@ -25,9 +25,9 @@ export async function StatsSection() {
   }
 
   const stats = [
-    { icon: GraduationCap, value: students, label: "Students enrolled" },
-    { icon: Users, value: teachers, label: "Teaching staff" },
-    { icon: BookOpen, value: subjects, label: "Subjects offered" },
+    { icon: GraduationCap, value: students, label: students === 1 ? "Student enrolled" : "Students enrolled" },
+    { icon: Users, value: teachers, label: teachers === 1 ? "Teaching staff" : "Teaching staff" },
+    { icon: BookOpen, value: subjects, label: subjects === 1 ? "Subject offered" : "Subjects offered" },
   ]
 
   return (

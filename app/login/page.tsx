@@ -21,7 +21,7 @@ export default async function LoginPage() {
       <div className="relative hidden overflow-hidden bg-forest-deep px-12 py-14 text-white lg:flex lg:flex-col lg:justify-between">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/school-assembly-students-in-uniform.jpg"
+          src="/nigerian-students-in-classroom-learning.jpg"
           alt=""
           className="absolute inset-0 h-full w-full object-cover opacity-25"
         />

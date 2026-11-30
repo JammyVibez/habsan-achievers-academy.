@@ -17,11 +17,8 @@ import { getAdminDashboardSnapshot } from '@/lib/admin-data';
 export const dynamic = 'force-dynamic';
 
 function formatNgn(n: number) {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    maximumFractionDigits: 0,
-  }).format(n);
+  const amount = new Intl.NumberFormat('en-NG', { maximumFractionDigits: 0 }).format(n);
+  return `NGN ${amount}`;
 }
 
 function StatTile({
@@ -52,7 +49,13 @@ function StatTile({
           <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
         </span>
       </div>
-      <p className="mt-3 font-heading text-[26px] font-semibold leading-none tracking-tight text-forest">{value}</p>
+      <p
+        className={`mt-3 font-sans font-semibold leading-none tabular-nums tracking-tight text-forest ${
+          value.length > 8 ? 'text-[19px]' : 'text-[26px]'
+        }`}
+      >
+        {value}
+      </p>
       <p className="mt-2 text-[11.5px] leading-snug text-muted-foreground">{detail}</p>
     </div>
   );
@@ -108,7 +111,7 @@ export default async function AdminDashboardPage() {
             Dashboard
           </h1>
           <p className="mt-1.5 text-[13px] text-muted-foreground">
-            {studentCount.toLocaleString()} students
+            {studentCount.toLocaleString()} {studentCount === 1 ? 'student' : 'students'}
             <span aria-hidden="true" className="px-1.5 text-border">|</span>
             {studentsByClass.length} {studentsByClass.length === 1 ? 'class' : 'classes'}
             <span aria-hidden="true" className="px-1.5 text-border">|</span>
@@ -147,10 +150,10 @@ export default async function AdminDashboardPage() {
         />
         <StatTile
           label="Attendance today"
-          value={attendance.rate === null ? 'Not marked' : `${attendance.rate}%`}
+          value={attendance.rate === null ? '—' : `${attendance.rate}%`}
           detail={
             attendance.marked === 0
-              ? 'No register submitted yet'
+              ? 'No register submitted today'
               : `${attendance.present} present of ${attendance.marked} marked`
           }
           icon={CalendarCheck}
