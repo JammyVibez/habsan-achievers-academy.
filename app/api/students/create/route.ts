@@ -9,6 +9,8 @@ import {
 import { createStudentAccount, StudentInputError } from '@/lib/student-service';
 import type { StudentCreationData } from '@/lib/student-utils';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
+import { prisma } from '@/lib/prisma';
+import { requestAuditMetadata, writeAdminAudit } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +33,14 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const account = await createStudentAccount(data);
+    const account = await prisma.$transaction(async (tx) => {
+      const created = await createStudentAccount(data, tx);
+      await writeAdminAudit(tx, {
+        userId: auth.userId, action: 'student.create', entityType: 'student', entityId: created.studentId,
+        newValues: { admissionNumber: created.admissionNumber, class: data.classAssigned }, ...requestAuditMetadata(request),
+      });
+      return created;
+    });
 
     return NextResponse.json(
       {

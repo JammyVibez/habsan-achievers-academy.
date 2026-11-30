@@ -91,9 +91,11 @@ model User {
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  student Student?
-  teacher Teacher?
-  notices Notice[]
+  student    Student?
+  teacher    Teacher?
+  notices    Notice[]
+  auditLogs  AuditLog[]
+  classChanges StudentClassHistory[] @relation("ClassChangeActor")
 
   @@map("users")
 }
@@ -119,8 +121,9 @@ model Student {
   createdAt             DateTime            @default(now()) @map("created_at")
   updatedAt             DateTime            @updatedAt @map("updated_at")
 
-  results    Result[]
-  attendance Attendance[]
+  results       Result[]
+  attendance    Attendance[]
+  classHistory  StudentClassHistory[]
 
   @@index([classLevel])
   @@index([admissionNumber])
@@ -188,8 +191,9 @@ model AcademicSession {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  terms   Term[]
-  results Result[]
+  terms        Term[]
+  results      Result[]
+  classHistory StudentClassHistory[]
 
   @@map("academic_sessions")
 }
@@ -251,6 +255,44 @@ model Attendance {
   @@unique([studentId, date])
   @@index([studentId, date])
   @@map("attendance")
+}
+
+model StudentClassHistory {
+  id             String          @id @default(cuid())
+  studentId      String          @map("student_id")
+  previousClass  String?         @map("previous_class")
+  newClass       String          @map("new_class")
+  action         String
+  sessionId      String?         @map("session_id")
+  note           String?         @db.Text
+  changedById    String          @map("changed_by_id")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  student        Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  session        AcademicSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  changedBy      User            @relation("ClassChangeActor", fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([studentId, createdAt])
+  @@index([sessionId, action])
+  @@map("student_class_history")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?  @map("user_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  oldValues  Json?    @map("old_values")
+  newValues  Json?    @map("new_values")
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent") @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
 }
 
 model PinOrder {

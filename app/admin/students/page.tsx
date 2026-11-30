@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Search, Plus, Download, Edit, Trash2, Eye } from 'lucide-react';
+import { Search, Plus, Download, Edit, Trash2, Eye, ArrowRightLeft } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AddStudentModal } from '@/components/admin/add-student-modal';
+import Link from 'next/link';
 
 type ApiStudent = {
   id: string;
@@ -292,10 +293,12 @@ export default function AdminStudentsPage() {
           <h1 className="text-balance text-3xl font-bold">Student Management</h1>
           <p className="text-muted-foreground">Manage all students in the school</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" type="button" disabled>
-            <Download className="mr-2 h-4 w-4" />
-            Export
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" type="button">
+            <a href="/api/admin/students?format=csv"><Download className="mr-2 h-4 w-4" />Export CSV</a>
+          </Button>
+          <Button asChild variant="outline" type="button">
+            <Link href="/admin/students/operations"><ArrowRightLeft className="mr-2 h-4 w-4" />Student operations</Link>
           </Button>
           <Button type="button" onClick={() => setModalOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />

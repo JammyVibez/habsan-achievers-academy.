@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
+import { requestAuditMetadata, writeAdminAudit } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,16 @@ export async function GET(request: NextRequest) {
     status: s.status,
   }));
 
+  if (new URL(request.url).searchParams.get('format') === 'csv') {
+    const columns = ['admissionNumber', 'name', 'classLabel', 'gender', 'dateOfBirth', 'parentName', 'parentPhone', 'status'] as const;
+    const csvCell = (value: unknown) => {
+      let text = String(value ?? '');
+      if (/^[=+@\-\t\r]/.test(text)) text = `'${text}`;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+    const csv = [columns.join(','), ...students.map((student) => columns.map((column) => csvCell(student[column])).join(','))].join('\r\n');
+    return new NextResponse(csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="students.csv"' } });
+  }
   return NextResponse.json({ students });
 }
 
@@ -91,6 +102,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: 'Parent/guardian phone cannot be empty' }, { status: 400 });
   }
 
+  const metadata = requestAuditMetadata(request);
   await prisma.$transaction(async (tx) => {
     if (firstName !== undefined || lastName !== undefined) {
       await tx.user.update({
@@ -112,6 +124,12 @@ export async function PATCH(request: NextRequest) {
         ...(body.status !== undefined ? { status: body.status } : {}),
       },
     });
+    await writeAdminAudit(tx, {
+      userId: admin.userId, action: 'student.update', entityType: 'student', entityId: student.id,
+      oldValues: { classLevel: student.classLevel, section: student.section, parentGuardianName: student.parentGuardianName, parentGuardianPhone: student.parentGuardianPhone, status: student.status },
+      newValues: { classLevel: classLevel ?? student.classLevel, section: body.section?.trim() ?? student.section, parentGuardianName: parentName ?? student.parentGuardianName, parentGuardianPhone: parentPhone ?? student.parentGuardianPhone, status: body.status ?? student.status },
+      ...metadata,
+    });
   });
 
   return NextResponse.json({ success: true });
@@ -131,6 +149,10 @@ export async function DELETE(request: NextRequest) {
   });
   if (!student) return NextResponse.json({ error: 'Student not found' }, { status: 404 });
 
-  await prisma.user.delete({ where: { id: student.userId } });
+  const metadata = requestAuditMetadata(request);
+  await prisma.$transaction(async (tx) => {
+    await writeAdminAudit(tx, { userId: admin.userId, action: 'student.delete', entityType: 'student', entityId: student.id, oldValues: { userId: student.userId }, ...metadata });
+    await tx.user.delete({ where: { id: student.userId } });
+  });
   return NextResponse.json({ success: true });
 }
