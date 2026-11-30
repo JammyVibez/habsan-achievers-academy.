@@ -104,6 +104,17 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Login error:', error);
 
+    const msg = error instanceof Error ? error.message : '';
+    if (msg.includes('EMAXCONNSESSION') || msg.includes('max clients reached')) {
+      return NextResponse.json(
+        {
+          error:
+            'The database connection pool is full. DATABASE_URL must use the transaction pooler (port 6543) rather than the session pooler (port 5432). Please try again in a moment.',
+        },
+        { status: 503 },
+      );
+    }
+
     if (error instanceof Prisma.PrismaClientInitializationError) {
       return NextResponse.json(
         {
@@ -114,7 +125,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const msg = error instanceof Error ? error.message : '';
     if (msg.includes("Can't reach database server") || msg.includes('P1001')) {
       return NextResponse.json(
         {
