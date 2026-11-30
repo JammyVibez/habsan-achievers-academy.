@@ -62,10 +62,13 @@ export default function TeacherResultsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-5">
         <div>
-          <h2 className="font-heading font-bold text-3xl mb-2">Results Entry</h2>
-          <p className="text-muted-foreground">Enter scores for a whole class at once, then upload</p>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold-deep">Teacher portal</p>
+          <h1 className="mt-1.5 font-heading text-[26px] font-semibold leading-tight tracking-tight text-forest sm:text-[30px]">
+            Results entry
+          </h1>
+          <p className="mt-1.5 text-[13px] text-muted-foreground">Enter scores for a whole class at once, then upload.</p>
         </div>
         <Button onClick={() => setShowEntryForm(true)}>
           <Plus className="mr-2 h-4 w-4" />

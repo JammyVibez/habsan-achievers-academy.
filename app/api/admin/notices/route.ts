@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
 import { listAllNotices } from '@/lib/notices';
+import { auditAdminRequest } from '@/lib/admin-audit';
 import type { NoticeAudience, NoticePriority } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
@@ -84,6 +85,13 @@ export async function POST(request: NextRequest) {
 
   revalidatePath('/noticeboard');
   revalidatePath('/');
+
+  await auditAdminRequest(request, admin.userId, 'notice.create', 'Notice', notice.id, undefined, {
+    title,
+    targetAudience,
+    priority,
+    isPublished,
+  });
 
   return NextResponse.json(
     {

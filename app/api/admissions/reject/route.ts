@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 export async function POST(request: NextRequest) {
   const auth = await requireAdminFromRequest(request);
@@ -31,6 +32,8 @@ export async function POST(request: NextRequest) {
       where: { id: app.id },
       data: { status: 'rejected' },
     });
+
+    await auditAdminRequest(request, auth.userId, 'admission.reject', 'AdmissionApplication', app.id, { status: 'pending' }, { status: 'rejected' });
 
     return NextResponse.json({ success: true, message: 'Application rejected' }, { status: 200 });
   } catch (error) {

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
 import type { SubjectClassAssignment } from '@/lib/teacher-utils';
 import { ensureSubjectByName } from '@/lib/sequences';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +45,32 @@ export async function GET(request: NextRequest) {
       status: t.status,
     };
   });
+
+  if (request.nextUrl.searchParams.get('format') === 'csv') {
+    const header = ['Staff ID', 'Name', 'Email', 'Phone', 'Homeroom', 'Subjects', 'Status'];
+    const lines = [header.join(',')];
+    for (const teacher of teachers) {
+      const row = [
+        teacher.staffId,
+        teacher.name,
+        teacher.email,
+        teacher.phone,
+        teacher.homeroomClass,
+        teacher.subjects.join('; '),
+        teacher.status,
+      ].map((value) => {
+        const text = String(value ?? '');
+        return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+      });
+      lines.push(row.join(','));
+    }
+    return new NextResponse(lines.join('\n'), {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="teachers.csv"',
+      },
+    });
+  }
 
   return NextResponse.json({ teachers });
 }
@@ -130,6 +157,13 @@ export async function PATCH(request: NextRequest) {
     }
   });
 
+  await auditAdminRequest(request, admin.userId, 'teacher.update', 'Teacher', teacher.id, {
+    firstName: teacher.user.firstName,
+    lastName: teacher.user.lastName,
+    homeroomClass: teacher.homeroomClass,
+    status: teacher.status,
+  }, { firstName, lastName, phone, homeroomClass, status: body.status, subjectClassAssignments: body.subjectClassAssignments });
+
   return NextResponse.json({ success: true });
 }
 
@@ -148,5 +182,6 @@ export async function DELETE(request: NextRequest) {
   if (!teacher) return NextResponse.json({ error: 'Teacher not found' }, { status: 404 });
 
   await prisma.user.delete({ where: { id: teacher.userId } });
+  await auditAdminRequest(request, admin.userId, 'teacher.delete', 'Teacher', id, { userId: teacher.userId });
   return NextResponse.json({ success: true });
 }

@@ -10,6 +10,7 @@ import {
 import { createStudentAccount, StudentInputError } from '@/lib/student-service';
 import type { StudentCreationData } from '@/lib/student-utils';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -82,6 +83,11 @@ export async function POST(request: NextRequest) {
         throw new Error('APPLICATION_ALREADY_PROCESSED');
       }
       return created;
+    });
+
+    await auditAdminRequest(request, auth.userId, 'admission.approve', 'AdmissionApplication', app.id, { status: 'pending' }, {
+      status: 'approved',
+      admissionNumber: account.admissionNumber,
     });
 
     return NextResponse.json(

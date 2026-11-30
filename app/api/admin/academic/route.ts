@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
+import { auditAdminRequest } from '@/lib/admin-audit';
 import {
   createAcademicSession,
   createTerm,
@@ -37,6 +38,10 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'sessionId and termId are required' }, { status: 400 });
     }
     await setCurrentAcademicSession(body.sessionId, body.termId);
+    await auditAdminRequest(request, admin.userId, 'academic.setCurrent', 'AcademicSession', body.sessionId, undefined, {
+      sessionId: body.sessionId,
+      termId: body.termId,
+    });
     const sessions = await listAcademicSessions();
     return NextResponse.json({ success: true, sessions });
   } catch (e) {
@@ -55,6 +60,7 @@ export async function POST(request: NextRequest) {
 
     if (action === 'initialize') {
       const sessions = await ensureDefaultAcademicCalendar();
+      await auditAdminRequest(request, admin.userId, 'academic.initialize', 'AcademicSession');
       return NextResponse.json({ success: true, sessions });
     }
 
@@ -64,6 +70,11 @@ export async function POST(request: NextRequest) {
         startDate: String(body.startDate ?? ''),
         endDate: String(body.endDate ?? ''),
         setCurrent: Boolean(body.setCurrent),
+      });
+      await auditAdminRequest(request, admin.userId, 'academic.createSession', 'AcademicSession', null, undefined, {
+        sessionName: body.sessionName,
+        startDate: body.startDate,
+        endDate: body.endDate,
       });
       const sessions = await listAcademicSessions();
       return NextResponse.json({ success: true, sessions });
@@ -76,6 +87,12 @@ export async function POST(request: NextRequest) {
         startDate: String(body.startDate ?? ''),
         endDate: String(body.endDate ?? ''),
         setCurrent: Boolean(body.setCurrent),
+      });
+      await auditAdminRequest(request, admin.userId, 'academic.createTerm', 'Term', null, undefined, {
+        sessionId: body.sessionId,
+        termName: body.termName,
+        startDate: body.startDate,
+        endDate: body.endDate,
       });
       const sessions = await listAcademicSessions();
       return NextResponse.json({ success: true, sessions });

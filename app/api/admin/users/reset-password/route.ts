@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { hashPassword } from '@/lib/password';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
 import { generateDefaultPassword } from '@/lib/student-utils';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,6 +50,11 @@ export async function POST(request: NextRequest) {
   await prisma.user.update({
     where: { id: userId },
     data: { passwordHash, passwordMustChange: forceChangeOnLogin },
+  });
+
+  await auditAdminRequest(request, admin.userId, 'user.resetPassword', 'User', target.id, undefined, {
+    email: target.email,
+    forceChangeOnLogin,
   });
 
   return NextResponse.json({

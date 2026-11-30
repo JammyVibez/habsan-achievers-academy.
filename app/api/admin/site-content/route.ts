@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
 import { SITE_CONTENT_KEYS, type SiteContentKey } from '@/lib/site-content-keys';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +41,8 @@ export async function PUT(request: NextRequest) {
   revalidatePath('/admissions');
   revalidatePath('/gallery');
   revalidatePath('/admin/settings');
+
+  await auditAdminRequest(request, admin.userId, 'siteContent.update', 'SiteContentBlock', key, undefined, body.payload);
 
   return NextResponse.json({ success: true });
 }

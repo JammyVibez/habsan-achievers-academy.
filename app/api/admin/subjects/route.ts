@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,6 +38,7 @@ export async function POST(request: NextRequest) {
     data: { name, code, isActive: true },
     select: { id: true, name: true, code: true, isActive: true },
   });
+  await auditAdminRequest(request, admin.userId, 'subject.create', 'Subject', created.id, undefined, created);
   return NextResponse.json({ success: true, subject: created }, { status: 201 });
 }
 
@@ -65,6 +67,7 @@ export async function PATCH(request: NextRequest) {
     select: { id: true, name: true, code: true, isActive: true },
   });
 
+  await auditAdminRequest(request, admin.userId, 'subject.update', 'Subject', updated.id, { name: body.name, code: body.code, isActive: body.isActive }, updated);
   return NextResponse.json({ success: true, subject: updated });
 }
 
@@ -79,6 +82,7 @@ export async function DELETE(request: NextRequest) {
   const usage = await prisma.result.count({ where: { subjectId: id } });
   if (usage > 0) {
     await prisma.subject.update({ where: { id }, data: { isActive: false } });
+    await auditAdminRequest(request, admin.userId, 'subject.deactivate', 'Subject', id, undefined, { reason: 'used in results' });
     return NextResponse.json({
       success: true,
       softDeleted: true,
@@ -87,6 +91,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   await prisma.subject.delete({ where: { id } });
+  await auditAdminRequest(request, admin.userId, 'subject.delete', 'Subject', id);
   return NextResponse.json({ success: true });
 }
 

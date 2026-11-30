@@ -286,15 +286,22 @@ export default function AdminTeachersPage() {
         </DialogContent>
       </Dialog>
 
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-balance text-3xl font-bold">Teacher Management</h1>
-          <p className="text-muted-foreground">Manage all teaching staff</p>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold-deep">People</p>
+          <h1 className="mt-1.5 font-heading text-[26px] font-semibold leading-tight tracking-tight text-forest sm:text-[30px]">
+            Teachers
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-[13px] text-muted-foreground">
+            Staff records, homeroom assignments and the subjects each teacher carries.
+          </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" type="button" disabled>
-            <Download className="mr-2 h-4 w-4" />
-            Export
+          <Button variant="outline" asChild>
+            <a href="/api/admin/teachers?format=csv">
+              <Download className="mr-2 h-4 w-4" />
+              Export
+            </a>
           </Button>
           <Button type="button" onClick={() => setModalOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />

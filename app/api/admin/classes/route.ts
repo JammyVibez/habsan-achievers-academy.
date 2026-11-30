@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
 import { getClassCatalog, setClassCatalog } from '@/lib/class-catalog';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +31,7 @@ export async function PUT(request: NextRequest) {
   }
 
   const classes = await setClassCatalog(body.classes);
+  await auditAdminRequest(request, admin.userId, 'classCatalog.update', 'ClassCatalog', null, undefined, { classes });
   return NextResponse.json({ success: true, classes });
 }
 
@@ -79,6 +81,7 @@ export async function PATCH(request: NextRequest) {
     });
   });
 
+  await auditAdminRequest(request, admin.userId, 'class.rename', 'ClassCatalog', null, { class: oldName }, { class: newName });
   return NextResponse.json({ success: true, classes: next });
 }
 
@@ -111,6 +114,7 @@ export async function DELETE(request: NextRequest) {
   }
   const next = current.filter((c) => c !== className);
   await setClassCatalog(next);
+  await auditAdminRequest(request, admin.userId, 'class.delete', 'ClassCatalog', null, { class: className });
   return NextResponse.json({ success: true, classes: next });
 }
 

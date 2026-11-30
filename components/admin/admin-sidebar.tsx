@@ -44,6 +44,7 @@ const groups = [
       { icon: School, label: "Classes", href: "/admin/classes" },
       { icon: BookOpen, label: "Subjects", href: "/admin/subjects" },
       { icon: ClipboardList, label: "Results", href: "/admin/results" },
+      { icon: BookOpen, label: "E-learning", href: "/admin/elearning" },
     ],
   },
   {

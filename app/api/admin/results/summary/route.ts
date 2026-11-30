@@ -20,13 +20,14 @@ export async function GET(request: NextRequest) {
       pending: totalStudents,
       averageScore: null,
       byClass: [],
+      bySubject: [],
     });
   }
 
   const [results, students] = await Promise.all([
     prisma.result.findMany({
       where: { termId: ctx.term.id, sessionId: ctx.session.id },
-      select: { total: true, student: { select: { classLevel: true } } },
+      select: { total: true, student: { select: { classLevel: true } }, subject: { select: { name: true } } },
     }),
     prisma.student.findMany({ select: { classLevel: true } }),
   ]);
@@ -54,11 +55,36 @@ export async function GET(request: NextRequest) {
     };
   });
 
+  const subjectTotals = new Map<string, { count: number; scoreSum: number; highest: number; lowest: number }>();
+  for (const r of results) {
+    const key = r.subject.name;
+    const score = decimalToNumber(r.total);
+    const prev = subjectTotals.get(key);
+    subjectTotals.set(
+      key,
+      prev
+        ? { count: prev.count + 1, scoreSum: prev.scoreSum + score, highest: Math.max(prev.highest, score), lowest: Math.min(prev.lowest, score) }
+        : { count: 1, scoreSum: score, highest: score, lowest: score },
+    );
+  }
+
+  const bySubject = Array.from(subjectTotals.entries())
+    .map(([subject, stats]) => ({
+      subject,
+      count: stats.count,
+      average: Number((stats.scoreSum / stats.count).toFixed(1)),
+      highest: Number(stats.highest.toFixed(1)),
+      lowest: Number(stats.lowest.toFixed(1)),
+    }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 20);
+
   return NextResponse.json({
     totalStudents,
     uploaded,
     pending: Math.max(0, totalStudents - uploaded),
     averageScore: avg === null ? null : Number(avg.toFixed(1)),
     byClass,
+    bySubject,
   });
 }

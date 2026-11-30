@@ -4,6 +4,9 @@ import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
 import { PageHero } from "@/components/public/page-hero"
 import { BookOpen, Award, Sparkles, Target, Heart, Lightbulb, Trophy } from "lucide-react"
+import { prisma } from "@/lib/prisma"
+
+export const dynamic = "force-dynamic"
 
 const phases = [
   {
@@ -101,11 +104,24 @@ const milestones = [
   {
     year: "2025",
     title: "Present Day",
-    description: "Now serving over 1,200 students with 80+ qualified teachers and state-of-the-art facilities.",
+    description: "Serving our current families with qualified teachers, pastoral care and a growing digital learning platform.",
   },
 ]
 
-export default function OurStoryPage() {
+export default async function OurStoryPage() {
+  const [students, teachers, subjects, classLevels] = await Promise.all([
+    prisma.student.count({ where: { status: "active" } }).catch(() => 0),
+    prisma.teacher.count({ where: { status: "active" } }).catch(() => 0),
+    prisma.subject.count({ where: { isActive: true } }).catch(() => 0),
+    prisma.student.findMany({ distinct: ["classLevel"], select: { classLevel: true } }).catch(() => []),
+  ]);
+
+  const schoolStats = [
+    { value: new Intl.NumberFormat("en-NG").format(students), label: "Students enrolled" },
+    { value: new Intl.NumberFormat("en-NG").format(teachers), label: "Teaching staff" },
+    { value: new Intl.NumberFormat("en-NG").format(classLevels.length), label: "Classes running" },
+    { value: new Intl.NumberFormat("en-NG").format(subjects), label: "Subjects offered" },
+  ];
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
@@ -266,23 +282,13 @@ export default function OurStoryPage() {
       {/* Stats */}
       <section className="py-16 bg-primary text-white">
         <div className="container">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            <div>
-              <div className="text-4xl font-bold mb-2">15+</div>
-              <div className="text-white/80">Years of Excellence</div>
-            </div>
-            <div>
-              <div className="text-4xl font-bold mb-2">1,200+</div>
-              <div className="text-white/80">Active Students</div>
-            </div>
-            <div>
-              <div className="text-4xl font-bold mb-2">80+</div>
-              <div className="text-white/80">Qualified Teachers</div>
-            </div>
-            <div>
-              <div className="text-4xl font-bold mb-2">98%</div>
-              <div className="text-white/80">Success Rate</div>
-            </div>
+          <div className="grid grid-cols-2 gap-8 text-center md:grid-cols-4">
+            {schoolStats.map((stat) => (
+              <div key={stat.label}>
+                <div className="mb-2 font-heading text-4xl font-semibold">{stat.value}</div>
+                <div className="text-white/80">{stat.label}</div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

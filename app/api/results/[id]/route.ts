@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth-session';
 import { canManageResult, getResultForManage } from '@/lib/result-access';
 import { scoreToComment, scoreToGrade } from '@/lib/grades';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 type RouteContext = { params: { id: string } };
 
@@ -70,6 +71,10 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     },
   });
 
+  if (user.role === 'admin') {
+    await auditAdminRequest(request, user.id, 'result.update', 'Result', resultId, undefined, { ca1, ca2, exam, total });
+  }
+
   return NextResponse.json({
     success: true,
     result: {
@@ -108,5 +113,12 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   if (!existing) return NextResponse.json({ error: 'Result not found' }, { status: 404 });
 
   await prisma.result.delete({ where: { id: resultId } });
+  if (user.role === 'admin') {
+    await auditAdminRequest(request, user.id, 'result.delete', 'Result', resultId, {
+      studentId: existing.studentId,
+      subjectId: existing.subjectId,
+      total: Number(existing.total),
+    });
+  }
   return NextResponse.json({ success: true });
 }

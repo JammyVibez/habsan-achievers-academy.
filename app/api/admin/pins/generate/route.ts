@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
 import { calculateExpiryDate, generatePINCode } from '@/lib/pin-generator';
 import { ADMIN_PINS_DAILY_LIMIT_PER_TYPE, countAdminPinsCreatedToday } from '@/lib/admin-pins';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,6 +81,12 @@ export async function POST(request: NextRequest) {
     console.error('PIN generation error:', e);
     return NextResponse.json({ error: 'Failed to generate unique PINs' }, { status: 500 });
   }
+
+  await auditAdminRequest(request, admin.userId, 'pin.generate', 'IssuedPin', null, undefined, {
+    pinType,
+    quantity: pins.length,
+    expiresAt: expiresAt.toISOString(),
+  });
 
   return NextResponse.json({
     success: true,

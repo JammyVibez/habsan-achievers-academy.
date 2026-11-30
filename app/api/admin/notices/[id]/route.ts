@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
 import type { NoticeAudience, NoticePriority } from '@prisma/client';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -111,6 +112,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   revalidatePath('/noticeboard');
   revalidatePath('/');
 
+  await auditAdminRequest(request, admin.userId, 'notice.update', 'Notice', notice.id, { title: existing.title, isPublished: existing.isPublished }, { title: notice.title, isPublished: notice.isPublished });
+
   return NextResponse.json({
     notice: {
       id: notice.id,
@@ -141,6 +144,8 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   revalidatePath('/noticeboard');
   revalidatePath('/');
+
+  await auditAdminRequest(request, admin.userId, 'notice.delete', 'Notice', id, { title: existing.title });
 
   return NextResponse.json({ success: true });
 }

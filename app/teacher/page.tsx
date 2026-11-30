@@ -71,9 +71,14 @@ export default async function TeacherDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-heading font-bold text-3xl mb-2">Welcome Back, {user.firstName}!</h2>
-        <p className="text-muted-foreground">Live overview from your assigned classes and uploaded results</p>
+      <div className="border-b border-border pb-5">
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold-deep">Teacher portal</p>
+        <h1 className="mt-1.5 font-heading text-[26px] font-semibold leading-tight tracking-tight text-forest sm:text-[30px]">
+          Good to see you, {user.firstName}
+        </h1>
+        <p className="mt-1.5 text-[13px] text-muted-foreground">
+          Live overview from your assigned classes and uploaded results.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -81,8 +86,8 @@ export default async function TeacherDashboardPage() {
           <Card key={index}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">{stat.title}</CardTitle>
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <stat.icon className="h-5 w-5" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-cream text-forest ring-1 ring-gold/25">
+                <stat.icon className="h-4 w-4" strokeWidth={1.7} />
               </div>
             </CardHeader>
             <CardContent>

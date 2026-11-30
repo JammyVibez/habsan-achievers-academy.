@@ -1,8 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { UserPlus } from 'lucide-react';
 import { getAdminUsersPageData } from '@/lib/admin-data';
 import { AdminUsersTable } from '@/components/admin/admin-users-table';
+import { AdminAddUser } from '@/components/admin/admin-add-user';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,15 +40,17 @@ export default async function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-5">
         <div>
-          <h1 className="font-heading text-3xl font-bold">User Management</h1>
-          <p className="text-muted-foreground">Manage all system users and their permissions</p>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold-deep">People</p>
+          <h1 className="mt-1.5 font-heading text-[26px] font-semibold leading-tight tracking-tight text-forest sm:text-[30px]">
+            Users
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-[13px] text-muted-foreground">
+            Every account on the portal, with role changes and password resets.
+          </p>
         </div>
-        <Button type="button" disabled>
-          <UserPlus className="mr-2 h-4 w-4" />
-          Add User
-        </Button>
+        <AdminAddUser />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

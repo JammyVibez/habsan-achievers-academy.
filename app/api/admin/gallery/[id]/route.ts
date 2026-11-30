@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,6 +62,7 @@ export async function PATCH(request: NextRequest, ctx: { params: { id: string } 
   });
 
   revalidatePath('/gallery');
+  await auditAdminRequest(request, admin.userId, 'gallery.update', 'GalleryItem', id, undefined, { title: item.title, isActive: item.isActive });
   return NextResponse.json({ item });
 }
 
@@ -78,5 +80,6 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
   }
 
   revalidatePath('/gallery');
+  await auditAdminRequest(request, admin.userId, 'gallery.delete', 'GalleryItem', id);
   return NextResponse.json({ success: true });
 }

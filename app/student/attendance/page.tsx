@@ -1,123 +1,94 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { CheckCircle, XCircle, Clock } from "lucide-react"
+import { redirect } from 'next/navigation';
+import { format } from 'date-fns';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { getCurrentUser } from '@/lib/current-user';
+import { prisma } from '@/lib/prisma';
 
-export default function StudentAttendancePage() {
-  const attendanceStats = {
-    totalDays: 120,
-    present: 114,
-    absent: 4,
-    late: 2,
-    percentage: 95,
-  }
+export const dynamic = 'force-dynamic';
 
-  const recentAttendance = [
-    { date: "2024-12-10", status: "present", remarks: "" },
-    { date: "2024-12-09", status: "present", remarks: "" },
-    { date: "2024-12-06", status: "present", remarks: "" },
-    { date: "2024-12-05", status: "late", remarks: "Arrived 15 minutes late" },
-    { date: "2024-12-04", status: "present", remarks: "" },
-    { date: "2024-12-03", status: "absent", remarks: "Medical appointment" },
-    { date: "2024-12-02", status: "present", remarks: "" },
-  ]
+const TONE: Record<string, string> = {
+  present: 'border-forest/30 bg-secondary text-forest',
+  late: 'border-gold/40 bg-cream text-forest',
+  absent: 'border-destructive/30 bg-destructive/5 text-destructive',
+  excused: 'border-border bg-muted text-muted-foreground',
+};
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "present":
-        return <CheckCircle className="h-5 w-5 text-green-600" />
-      case "absent":
-        return <XCircle className="h-5 w-5 text-destructive" />
-      case "late":
-        return <Clock className="h-5 w-5 text-orange-600" />
-      default:
-        return null
-    }
-  }
+export default async function StudentAttendancePage() {
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'student') redirect('/login');
 
-  const getStatusText = (status: string) => {
-    return status.charAt(0).toUpperCase() + status.slice(1)
-  }
+  const student = await prisma.student.findUnique({
+    where: { userId: user.id },
+    select: { id: true, classLevel: true },
+  });
+  if (!student) redirect('/login');
+
+  const records = await prisma.attendance.findMany({
+    where: { studentId: student.id },
+    orderBy: { date: 'desc' },
+    take: 90,
+  });
+
+  const total = records.length;
+  const present = records.filter((record) => record.status === 'present').length;
+  const late = records.filter((record) => record.status === 'late').length;
+  const absent = records.filter((record) => record.status === 'absent').length;
+  const excused = records.filter((record) => record.status === 'excused').length;
+  const percentage = total > 0 ? Math.round(((present + late) / total) * 100) : null;
+
+  const stats = [
+    { label: 'Days recorded', value: total },
+    { label: 'Present', value: present },
+    { label: 'Late', value: late },
+    { label: 'Absent', value: absent + excused },
+  ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-heading font-bold text-3xl mb-2">My Attendance</h2>
-        <p className="text-muted-foreground">Track your attendance record</p>
+      <div className="border-b border-border pb-5">
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold-deep">Student portal</p>
+        <h1 className="mt-1.5 font-heading text-[26px] font-semibold leading-tight tracking-tight text-forest sm:text-[30px]">
+          Attendance
+        </h1>
+        <p className="mt-1.5 text-[13px] text-muted-foreground">
+          Your register for {student.classLevel}
+          {percentage === null ? '.' : ` · ${percentage}% attendance across recorded days.`}
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Attendance Rate</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="font-heading font-bold text-3xl text-green-600">{attendanceStats.percentage}%</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Days Present</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="font-heading font-bold text-2xl">{attendanceStats.present}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Days Absent</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="font-heading font-bold text-2xl text-destructive">{attendanceStats.absent}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Times Late</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="font-heading font-bold text-2xl text-orange-600">{attendanceStats.late}</div>
-          </CardContent>
-        </Card>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map((stat) => (
+          <div key={stat.label} className="rounded-lg border border-border bg-card p-4">
+            <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{stat.label}</p>
+            <p className="mt-1.5 font-heading text-2xl font-semibold text-forest">{stat.value}</p>
+          </div>
+        ))}
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Attendance History</CardTitle>
-          <CardDescription>Your recent attendance records</CardDescription>
+        <CardHeader className="border-b border-border">
+          <CardTitle className="font-heading text-[16px] text-forest">Recent register</CardTitle>
+          <CardDescription>The last {Math.min(records.length, 90)} recorded days.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {recentAttendance.map((record, index) => (
-              <div key={index} className="flex items-center justify-between p-4 rounded-lg border border-border">
-                <div className="flex items-center gap-3">
-                  {getStatusIcon(record.status)}
-                  <div>
-                    <p className="font-medium">
-                      {new Date(record.date).toLocaleDateString("en-US", {
-                        weekday: "long",
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                      })}
-                    </p>
-                    {record.remarks && <p className="text-sm text-muted-foreground">{record.remarks}</p>}
-                  </div>
-                </div>
-                <span
-                  className={`text-sm font-medium ${
-                    record.status === "present"
-                      ? "text-green-600"
-                      : record.status === "absent"
-                        ? "text-destructive"
-                        : "text-orange-600"
-                  }`}
-                >
-                  {getStatusText(record.status)}
-                </span>
-              </div>
+        {records.length === 0 ? (
+          <p className="px-4 py-8 text-center text-[13px] text-muted-foreground">
+            Your attendance has not been recorded yet.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {records.map((record) => (
+              <li key={record.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+                <span className="text-[13px] text-forest">{format(record.date, 'EEEE d MMM yyyy')}</span>
+                <span className="flex-1 truncate text-[12px] text-muted-foreground">{record.remarks ?? ''}</span>
+                <Badge variant="outline" className={`text-[10px] uppercase tracking-[0.12em] ${TONE[record.status] ?? ''}`}>
+                  {record.status}
+                </Badge>
+              </li>
             ))}
-          </div>
-        </CardContent>
+          </ul>
+        )}
       </Card>
     </div>
-  )
+  );
 }

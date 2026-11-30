@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Eye, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Eye, CheckCircle, XCircle, Loader2, Download } from 'lucide-react';
 
 type DocumentsFlags = {
   birthCertificate: boolean;
@@ -137,12 +137,23 @@ export default function AdminAdmissionsApplicationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-balance">Admission Applications</h1>
-          <p className="text-muted-foreground">Review and manage pending student admission applications</p>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold-deep">Admissions</p>
+          <h1 className="mt-1.5 font-heading text-[26px] font-semibold leading-tight tracking-tight text-forest sm:text-[30px]">
+            Applications
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-[13px] text-muted-foreground">
+            Review, approve or reject the applications families have submitted.
+          </p>
         </div>
-        <Button variant="outline" onClick={() => void loadApplications()} disabled={loadingList}>
+        <div className="flex gap-2">
+          <Button variant="outline" asChild>
+            <a href="/api/admissions/applications?format=csv">
+              <Download className="mr-2 h-4 w-4" /> Export CSV
+            </a>
+          </Button>
+          <Button variant="outline" onClick={() => void loadApplications()} disabled={loadingList}>
           {loadingList ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -151,7 +162,8 @@ export default function AdminAdmissionsApplicationsPage() {
           ) : (
             'Refresh'
           )}
-        </Button>
+          </Button>
+        </div>
       </div>
 
       {approvalNotice && (

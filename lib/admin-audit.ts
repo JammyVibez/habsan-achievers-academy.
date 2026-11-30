@@ -11,6 +11,36 @@ export function requestAuditMetadata(request: NextRequest) {
   };
 }
 
+/**
+ * Record an admin action that has already been committed, using its own connection.
+ * Use this for simple route handlers; pass a transaction client to writeAdminAudit
+ * when the audit row must commit atomically with the change.
+ */
+export async function auditAdminRequest(
+  request: NextRequest,
+  userId: string,
+  action: string,
+  entityType: string,
+  entityId?: string | null,
+  oldValues?: unknown,
+  newValues?: unknown,
+) {
+  try {
+    await writeAdminAudit(prisma, {
+      userId,
+      action,
+      entityType,
+      entityId,
+      oldValues,
+      newValues,
+      ...requestAuditMetadata(request),
+    });
+  } catch (error) {
+    // A failed audit write must not roll back a completed admin action; surface it in logs instead.
+    console.error('Audit log write failed:', error);
+  }
+}
+
 export async function writeAdminAudit(
   db: AuditClient,
   input: {

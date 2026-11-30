@@ -21,12 +21,14 @@ export default function AdminResultsPage() {
   const [classes, setClasses] = useState<string[]>([])
   const [loadingRows, setLoadingRows] = useState(false)
   const [bulkMessage, setBulkMessage] = useState("")
+  const [tab, setTab] = useState("overview")
   const [summary, setSummary] = useState({
     totalStudents: 0,
     uploaded: 0,
     pending: 0,
     averageScore: null as number | null,
     byClass: [] as Array<{ classLevel: string; totalStudents: number; uploaded: number; pending: number; average: number | null }>,
+    bySubject: [] as Array<{ subject: string; count: number; average: number; highest: number; lowest: number }>,
   })
 
   useEffect(() => {
@@ -41,6 +43,7 @@ export default function AdminResultsPage() {
           pending: data.pending ?? 0,
           averageScore: data.averageScore ?? null,
           byClass: Array.isArray(data.byClass) ? data.byClass : [],
+          bySubject: Array.isArray(data.bySubject) ? data.bySubject : [],
         })
       } catch {
         // no-op
@@ -79,19 +82,32 @@ export default function AdminResultsPage() {
 
   const termsForSession = sessions.find((s) => s.id === selectedSession)?.terms ?? []
 
+  function exportResults() {
+    const params = new URLSearchParams()
+    if (selectedSession) params.set("sessionId", selectedSession)
+    if (selectedTerm) params.set("termId", selectedTerm)
+    if (selectedClass) params.set("classLevel", selectedClass)
+    window.location.href = `/api/admin/results/export?${params.toString()}`
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-5">
         <div>
-          <h2 className="font-heading font-bold text-3xl mb-2">Results Management</h2>
-          <p className="text-muted-foreground">Manage student results and generate report cards</p>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold-deep">Academics</p>
+          <h1 className="mt-1.5 font-heading text-[26px] font-semibold leading-tight tracking-tight text-forest sm:text-[30px]">
+            Results
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-[13px] text-muted-foreground">
+            Record scores, review what has been uploaded and generate report cards.
+          </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => setTab("upload")}>
             <Upload className="mr-2 h-4 w-4" />
             Bulk Upload
           </Button>
-          <Button>
+          <Button onClick={exportResults} className="bg-forest text-white hover:bg-forest-soft">
             <Download className="mr-2 h-4 w-4" />
             Export Results
           </Button>
@@ -112,7 +128,7 @@ export default function AdminResultsPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Results Uploaded</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="font-heading font-bold text-2xl text-green-600">{summary.uploaded}</div>
+            <div className="font-heading font-bold text-2xl text-forest">{summary.uploaded}</div>
           </CardContent>
         </Card>
         <Card>
@@ -120,7 +136,7 @@ export default function AdminResultsPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Pending</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="font-heading font-bold text-2xl text-orange-600">{summary.pending}</div>
+            <div className="font-heading font-bold text-2xl text-gold-deep">{summary.pending}</div>
           </CardContent>
         </Card>
         <Card>
@@ -135,7 +151,7 @@ export default function AdminResultsPage() {
         </Card>
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-6">
+      <Tabs value={tab} onValueChange={setTab} className="space-y-6">
         <TabsList className="flex flex-wrap h-auto gap-1">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="upload">Upload results</TabsTrigger>
@@ -155,24 +171,30 @@ export default function AdminResultsPage() {
               <CardDescription>Summary of results across all classes</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {summary.byClass.map((item, index) => (
-                  <div key={index} className="flex items-center justify-between p-4 rounded-lg border border-border">
-                    <div>
-                      <p className="font-semibold">{item.classLevel}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {item.uploaded}/{item.totalStudents} students
-                      </p>
+              {summary.byClass.length === 0 ? (
+                <p className="py-6 text-center text-[13px] text-muted-foreground">
+                  No classes have students on record yet.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {summary.byClass.map((item, index) => (
+                    <div key={index} className="flex items-center justify-between rounded-lg border border-border p-4">
+                      <div>
+                        <p className="font-semibold">{item.classLevel}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {item.uploaded}/{item.totalStudents} students
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold text-primary">{item.average === null ? "—" : `${item.average}%`}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {item.pending > 0 ? `${item.pending} pending` : "Complete"}
+                        </p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="font-semibold text-primary">{item.average === null ? "—" : `${item.average}%`}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {item.pending > 0 ? `${item.pending} pending` : "Complete"}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -249,28 +271,28 @@ export default function AdminResultsPage() {
               <CardDescription>View performance across different subjects</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                {[
-                  { subject: "Mathematics", average: "75.5%", highest: "98%", lowest: "45%" },
-                  { subject: "English Language", average: "78.2%", highest: "95%", lowest: "52%" },
-                  { subject: "Physics", average: "71.8%", highest: "92%", lowest: "38%" },
-                  { subject: "Chemistry", average: "73.5%", highest: "96%", lowest: "42%" },
-                  { subject: "Biology", average: "76.8%", highest: "94%", lowest: "48%" },
-                ].map((item, index) => (
-                  <div key={index} className="flex items-center justify-between p-4 rounded-lg border border-border">
-                    <div>
-                      <p className="font-semibold">{item.subject}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Range: {item.lowest} - {item.highest}
-                      </p>
+              {summary.bySubject.length === 0 ? (
+                <p className="py-6 text-center text-[13px] text-muted-foreground">
+                  No results have been uploaded for the current term yet.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {summary.bySubject.map((item) => (
+                    <div key={item.subject} className="flex items-center justify-between rounded-lg border border-border p-4">
+                      <div>
+                        <p className="font-semibold">{item.subject}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {item.count} {item.count === 1 ? "result" : "results"} · range {item.lowest}% – {item.highest}%
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold text-primary">{item.average}%</p>
+                        <p className="text-sm text-muted-foreground">Average</p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="font-semibold text-primary">{item.average}</p>
-                      <p className="text-sm text-muted-foreground">Average</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

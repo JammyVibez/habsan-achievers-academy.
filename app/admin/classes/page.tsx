@@ -80,9 +80,14 @@ export default function AdminClassesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-balance">Class Management</h1>
-        <p className="text-muted-foreground">Manage the class list used across admissions, teacher, and student flows.</p>
+      <div className="border-b border-border pb-5">
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold-deep">Academics</p>
+        <h1 className="mt-1.5 font-heading text-[26px] font-semibold leading-tight tracking-tight text-forest sm:text-[30px]">
+          Classes
+        </h1>
+        <p className="mt-1.5 max-w-2xl text-[13px] text-muted-foreground">
+          The class list used across admissions, teacher assignments and student records.
+        </p>
       </div>
 
       <Card>

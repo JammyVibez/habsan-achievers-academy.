@@ -288,10 +288,15 @@ export default function AdminStudentsPage() {
         </DialogContent>
       </Dialog>
 
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-balance text-3xl font-bold">Student Management</h1>
-          <p className="text-muted-foreground">Manage all students in the school</p>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold-deep">People</p>
+          <h1 className="mt-1.5 font-heading text-[26px] font-semibold leading-tight tracking-tight text-forest sm:text-[30px]">
+            Students
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-[13px] text-muted-foreground">
+            Enrolment records, guardians and the class each student belongs to.
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" type="button">

@@ -42,5 +42,35 @@ export async function GET(request: NextRequest) {
     documents: documentMetaToFlags(row.documentMeta),
   }));
 
+  if (searchParams.get('format') === 'csv') {
+    const header = ['Reference', 'Student', 'Class', 'Parent', 'Email', 'Phone', 'Applied', 'Status'];
+    const lines = [header.join(',')];
+    for (const row of payload) {
+      lines.push(
+        [
+          row.applicationRef,
+          row.studentName,
+          row.classLevel,
+          row.parentName,
+          row.parentEmail,
+          row.parentPhone,
+          new Date(row.applicationDate).toISOString().slice(0, 10),
+          row.status,
+        ]
+          .map((value) => {
+            const text = String(value ?? '');
+            return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+          })
+          .join(','),
+      );
+    }
+    return new NextResponse(lines.join('\n'), {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="admission-applications.csv"',
+      },
+    });
+  }
+
   return NextResponse.json({ applications: payload });
 }

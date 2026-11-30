@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/current-user"
 import { prisma } from "@/lib/prisma"
 import { getCurrentTermAndSession } from "@/lib/report-card"
 import { decimalToNumber } from "@/lib/grades"
+import { listPublishedNotices } from "@/lib/notices"
 
 export default async function StudentDashboardPage() {
   const user = await getCurrentUser()
@@ -33,6 +34,7 @@ export default async function StudentDashboardPage() {
   const attendanceRate = attendanceTotal > 0 ? `${Math.round((attendanceGood / attendanceTotal) * 100)}%` : "—"
 
   const classSize = await prisma.student.count({ where: { classLevel: student.classLevel } })
+  const notices = await listPublishedNotices(4).catch(() => [])
 
   const stats = [
     {
@@ -63,9 +65,14 @@ export default async function StudentDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-heading font-bold text-3xl mb-2">Welcome Back, Student!</h2>
-        <p className="text-muted-foreground">Here's your academic overview</p>
+      <div className="border-b border-border pb-5">
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold-deep">Student portal</p>
+        <h1 className="mt-1.5 font-heading text-[26px] font-semibold leading-tight tracking-tight text-forest sm:text-[30px]">
+          Good to see you, {user.firstName}
+        </h1>
+        <p className="mt-1.5 text-[13px] text-muted-foreground">
+          Your class, attendance and this term at a glance.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -73,8 +80,8 @@ export default async function StudentDashboardPage() {
           <Card key={index}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">{stat.title}</CardTitle>
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <stat.icon className="h-5 w-5" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-cream text-forest ring-1 ring-gold/25">
+                <stat.icon className="h-4 w-4" strokeWidth={1.7} />
               </div>
             </CardHeader>
             <CardContent>
@@ -106,22 +113,23 @@ export default async function StudentDashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Upcoming Events</CardTitle>
+            <CardTitle>School notices</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
-              {[
-                { event: "Mathematics Test", date: "Tomorrow, 10:00 AM" },
-                { event: "Physics Practical", date: "Friday, 2:00 PM" },
-                { event: "Mid-term Break", date: "Next Week" },
-                { event: "Parent-Teacher Meeting", date: "Dec 15, 2024" },
-              ].map((item, index) => (
-                <div key={index} className="pb-3 border-b border-border last:border-0">
-                  <p className="text-sm font-medium">{item.event}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{item.date}</p>
-                </div>
-              ))}
-            </div>
+            {notices.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No notices have been published.</p>
+            ) : (
+              <div className="space-y-3">
+                {notices.map((notice) => (
+                  <div key={notice.id} className="border-b border-border pb-3 last:border-0">
+                    <p className="text-sm font-medium">{notice.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {notice.publishedAt ? new Date(notice.publishedAt).toLocaleDateString() : "Unpublished"}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

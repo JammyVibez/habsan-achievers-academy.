@@ -7,7 +7,6 @@ import { DivisionsSection } from "@/components/home/divisions-section"
 import { WhyChooseSection } from "@/components/home/why-choose-section"
 import { StatsSection } from "@/components/home/stats-section"
 import { PrincipalMessageSection } from "@/components/home/principal-message-section"
-import { TestimonialsSection } from "@/components/home/testimonials-section"
 import { LatestNewsSection } from "@/components/home/latest-news-section"
 import { CTASection } from "@/components/home/cta-section"
 
@@ -25,7 +24,6 @@ export default function HomePage() {
         <WhyChooseSection />
         <StatsSection />
         <PrincipalMessageSection />
-        <TestimonialsSection />
         <LatestNewsSection />
         <CTASection />
       </main>

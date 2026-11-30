@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
+import { auditAdminRequest } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,5 +61,6 @@ export async function POST(request: NextRequest) {
   });
 
   revalidatePath('/gallery');
+  await auditAdminRequest(request, admin.userId, 'gallery.create', 'GalleryItem', item.id, undefined, { title, type, mediaUrl });
   return NextResponse.json({ item }, { status: 201 });
 }

@@ -96,6 +96,10 @@ model User {
   notices    Notice[]
   auditLogs  AuditLog[]
   classChanges StudentClassHistory[] @relation("ClassChangeActor")
+  sentMessages     Message[] @relation("MessageSender")
+  receivedMessages Message[] @relation("MessageRecipient")
+  orders           Order[]
+  assignments      Assignment[] @relation("AssignmentAuthor")
 
   @@map("users")
 }
@@ -164,6 +168,8 @@ model Subject {
 
   teacherLinks TeacherSubject[]
   results      Result[]
+  resources    LearningResource[]
+  assignments  Assignment[]
 
   @@map("subjects")
 }
@@ -383,6 +389,104 @@ model GalleryItem {
 
   @@index([isActive, category, sortOrder])
   @@map("gallery_items")
+}
+
+model Message {
+  id          String    @id @default(cuid())
+  senderId    String    @map("sender_id")
+  recipientId String    @map("recipient_id")
+  subject     String?
+  body        String    @db.Text
+  readAt      DateTime? @map("read_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  sender    User @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, createdAt])
+  @@index([senderId, createdAt])
+  @@map("messages")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String?  @db.Text
+  category    String   @default("general")
+  price       Decimal  @db.Decimal(10, 2)
+  stock       Int      @default(0)
+  imageUrl    String?  @map("image_url")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  orderItems OrderItem[]
+
+  @@index([isActive, category])
+  @@map("products")
+}
+
+model Order {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  reference String   @unique
+  status    String   @default("pending")
+  total     Decimal  @db.Decimal(10, 2)
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items OrderItem[]
+
+  @@index([userId, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String  @map("order_id")
+  productId String  @map("product_id")
+  quantity  Int
+  unitPrice Decimal @db.Decimal(10, 2) @map("unit_price")
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model LearningResource {
+  id          String   @id @default(cuid())
+  title       String
+  description String?  @db.Text
+  type        String   @default("document")
+  url         String
+  subjectId   String?  @map("subject_id")
+  classLevel  String?  @map("class_level")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@index([classLevel, createdAt])
+  @@map("learning_resources")
+}
+
+model Assignment {
+  id           String   @id @default(cuid())
+  title        String
+  instructions String   @db.Text
+  subjectId    String?  @map("subject_id")
+  classLevel   String?  @map("class_level")
+  dueDate      DateTime @map("due_date") @db.Date
+  createdById  String   @map("created_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  subject   Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  createdBy User     @relation("AssignmentAuthor", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([classLevel, dueDate])
+  @@map("assignments")
 }
 
 model Notice {
