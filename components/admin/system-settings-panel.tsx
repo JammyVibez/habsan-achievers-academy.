@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,7 +17,7 @@ export function SystemSettingsPanel({
 }: {
   variant: 'notifications' | 'security';
 }) {
-  const defaults = getDefaultPublicSiteContent()[SITE_CONTENT_KEYS.systemSettings];
+  const defaults = useMemo(() => getDefaultPublicSiteContent()[SITE_CONTENT_KEYS.systemSettings], []);
   const [data, setData] = useState<SystemSettings>(defaults);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

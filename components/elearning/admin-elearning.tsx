@@ -92,6 +92,8 @@ export function AdminElearning() {
       setDialog(null);
       setResourceForm({ title: '', description: '', type: 'document', url: '', subjectId: NO_SUBJECT, classLevel: NO_CLASS });
       await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Material could not be saved');
     } finally {
       setSaving(false);
     }
@@ -120,17 +122,26 @@ export function AdminElearning() {
       setDialog(null);
       setAssignmentForm({ title: '', instructions: '', subjectId: NO_SUBJECT, classLevel: NO_CLASS, dueDate: '' });
       await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Assignment could not be saved');
     } finally {
       setSaving(false);
     }
   }
 
   async function remove(kind: 'resource' | 'assignment', id: string) {
-    const res = await fetch(`/api/admin/elearning?kind=${kind}&id=${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      credentials: 'include',
-    });
-    if (res.ok) await load();
+    setError('');
+    try {
+      const res = await fetch(`/api/admin/elearning?kind=${kind}&id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Item could not be deleted');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Item could not be deleted');
+    }
   }
 
   return (

@@ -14,25 +14,38 @@ export default function AdminClassesPage() {
   const [loading, setLoading] = useState(false);
 
   async function loadClasses() {
-    const res = await fetch('/api/admin/classes', { credentials: 'include' });
-    const data = await res.json();
-    if (res.ok) setClasses(data.classes ?? []);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/classes', { credentials: 'include' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load classes');
+      setClasses(data.classes ?? []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load classes');
+    }
   }
 
   useEffect(() => {
     void loadClasses();
   }, []);
 
-  async function saveClasses(nextClasses: string[]) {
+  async function saveClasses(nextClasses: string[]): Promise<boolean> {
     setLoading(true);
+    setError(null);
     try {
-      await fetch('/api/admin/classes', {
+      const res = await fetch('/api/admin/classes', {
         method: 'PUT',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ classes: nextClasses }),
       });
-      setClasses(nextClasses);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save classes');
+      setClasses(data.classes ?? nextClasses);
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save classes');
+      return false;
     } finally {
       setLoading(false);
     }
@@ -101,9 +114,13 @@ export default function AdminClassesPage() {
             disabled={loading || !newClass.trim()}
             onClick={() => {
               const cls = newClass.trim();
-              if (classes.includes(cls)) return;
-              void saveClasses([...classes, cls]);
-              setNewClass('');
+              if (classes.includes(cls)) {
+                setError(`Class "${cls}" already exists.`);
+                return;
+              }
+              void saveClasses([...classes, cls]).then((saved) => {
+                if (saved) setNewClass((current) => current === cls ? '' : current);
+              });
             }}
           >
             Add

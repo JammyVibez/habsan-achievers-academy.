@@ -21,6 +21,7 @@ export default function AdminResultsPage() {
   const [classes, setClasses] = useState<string[]>([])
   const [loadingRows, setLoadingRows] = useState(false)
   const [bulkMessage, setBulkMessage] = useState("")
+  const [generatingCards, setGeneratingCards] = useState(false)
   const [tab, setTab] = useState("overview")
   const [summary, setSummary] = useState({
     totalStudents: 0,
@@ -68,9 +69,7 @@ export default function AdminResultsPage() {
       setRows(Array.isArray(data.rows) ? data.rows : [])
       if (!selectedSession && data.current?.sessionId) setSelectedSession(data.current.sessionId)
       if (!selectedTerm && data.current?.termId) setSelectedTerm(data.current.termId)
-      const classSet = new Set<string>()
-      ;(data.rows ?? []).forEach((r: ManageResultRow) => classSet.add(r.classLevel))
-      setClasses(Array.from(classSet).sort())
+      setClasses(Array.isArray(data.classes) ? data.classes : [])
     } finally {
       setLoadingRows(false)
     }
@@ -81,6 +80,50 @@ export default function AdminResultsPage() {
   }, [loadFiltersAndRows, reloadKey])
 
   const termsForSession = sessions.find((s) => s.id === selectedSession)?.terms ?? []
+
+  async function generateAllReportCards() {
+    setBulkMessage("")
+    if (!selectedClass || !selectedSession || !selectedTerm) {
+      setBulkMessage("Select class, session and term first.")
+      return
+    }
+
+    const printWindow = window.open('', '_blank')
+    if (!printWindow) {
+      setBulkMessage('Allow pop-ups to open the generated report cards.')
+      return
+    }
+
+    setGeneratingCards(true)
+    try {
+      const res = await fetch("/api/admin/results/bulk-report-cards", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ classLevel: selectedClass, sessionId: selectedSession, termId: selectedTerm }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? "Failed to generate report cards")
+
+      const cards = Array.isArray(data.cards) ? data.cards as Array<{ html: string }> : []
+      if (!cards.length) throw new Error('No report cards could be generated for this class and term.')
+
+      const parsedCards = cards.map((card) => new DOMParser().parseFromString(card.html, 'text/html'))
+      const styles = Array.from(parsedCards[0].querySelectorAll('style')).map((style) => style.textContent ?? '').join('\n')
+      const sheets = parsedCards.map((doc) => doc.querySelector('.sheet')?.outerHTML).filter(Boolean).join('\n')
+      if (!sheets) throw new Error('The report cards were empty.')
+
+      printWindow.document.open()
+      printWindow.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Class report cards</title><style>${styles}\n.bulk-actions{width:210mm;margin:12px auto;display:flex;justify-content:center;gap:8px}.bulk-actions button{border:0;border-radius:6px;background:#0b4d2c;color:white;padding:10px 16px;font-weight:700;cursor:pointer}.sheet{break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}@media print{.bulk-actions{display:none!important}.sheet{margin:0 auto;box-shadow:none}}</style></head><body><div class="bulk-actions"><button type="button" onclick="window.print()">Print / Save all as PDF</button><button type="button" onclick="window.close()">Close</button></div>${sheets}</body></html>`)
+      printWindow.document.close()
+      setBulkMessage(`Generated ${cards.length} report cards. Use “Print / Save all as PDF” in the new tab to download them together.`)
+    } catch (error) {
+      printWindow.close()
+      setBulkMessage(error instanceof Error ? error.message : 'Failed to generate report cards')
+    } finally {
+      setGeneratingCards(false)
+    }
+  }
 
   function exportResults() {
     const params = new URLSearchParams()
@@ -338,31 +381,9 @@ export default function AdminResultsPage() {
                   </SelectContent>
                 </Select>
 
-                <Button onClick={async () => {
-                  setBulkMessage("")
-                  if (!selectedClass || !selectedSession || !selectedTerm) {
-                    setBulkMessage("Select class, session and term first.")
-                    return
-                  }
-                  const res = await fetch("/api/admin/results/bulk-report-cards", {
-                    method: "POST",
-                    credentials: "include",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      classLevel: selectedClass,
-                      sessionId: selectedSession,
-                      termId: selectedTerm,
-                    }),
-                  })
-                  const data = await res.json()
-                  if (!res.ok) {
-                    setBulkMessage(data.error ?? "Failed to generate report cards")
-                    return
-                  }
-                  setBulkMessage(`Generated ${data.count} report cards. Includes students with partial or no subject scores.`)
-                }}>
+                <Button onClick={() => void generateAllReportCards()} disabled={generatingCards}>
                   <Download className="mr-2 h-4 w-4" />
-                  Generate All
+                  {generatingCards ? 'Generating…' : 'Generate All'}
                 </Button>
               </div>
               {bulkMessage && (

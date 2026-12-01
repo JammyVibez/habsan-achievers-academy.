@@ -146,33 +146,44 @@ export async function DELETE(request: NextRequest) {
   const id = request.nextUrl.searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'An id is required' }, { status: 400 });
 
-  await prisma.$transaction(async (tx) => {
-    if (kind === 'assignment') {
-      const existing = await tx.assignment.findUnique({ where: { id }, select: { title: true } });
-      if (!existing) throw new Error('Assignment not found');
-      await tx.assignment.delete({ where: { id } });
-      await writeAdminAudit(tx, {
-        userId: admin.userId,
-        action: 'assignment.delete',
-        entityType: 'Assignment',
-        entityId: id,
-        oldValues: existing,
-        ...requestAuditMetadata(request),
-      });
-    } else {
-      const existing = await tx.learningResource.findUnique({ where: { id }, select: { title: true } });
-      if (!existing) throw new Error('Material not found');
-      await tx.learningResource.delete({ where: { id } });
-      await writeAdminAudit(tx, {
-        userId: admin.userId,
-        action: 'resource.delete',
-        entityType: 'LearningResource',
-        entityId: id,
-        oldValues: existing,
-        ...requestAuditMetadata(request),
-      });
+  try {
+    await prisma.$transaction(async (tx) => {
+      if (kind === 'assignment') {
+        const existing = await tx.assignment.findUnique({ where: { id }, select: { title: true } });
+        if (!existing) throw new Error('ASSIGNMENT_NOT_FOUND');
+        await tx.assignment.delete({ where: { id } });
+        await writeAdminAudit(tx, {
+          userId: admin.userId,
+          action: 'assignment.delete',
+          entityType: 'Assignment',
+          entityId: id,
+          oldValues: existing,
+          ...requestAuditMetadata(request),
+        });
+      } else {
+        const existing = await tx.learningResource.findUnique({ where: { id }, select: { title: true } });
+        if (!existing) throw new Error('RESOURCE_NOT_FOUND');
+        await tx.learningResource.delete({ where: { id } });
+        await writeAdminAudit(tx, {
+          userId: admin.userId,
+          action: 'resource.delete',
+          entityType: 'LearningResource',
+          entityId: id,
+          oldValues: existing,
+          ...requestAuditMetadata(request),
+        });
+      }
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === 'ASSIGNMENT_NOT_FOUND') {
+      return NextResponse.json({ error: 'Assignment not found' }, { status: 404 });
     }
-  }).catch(() => null);
+    if (error instanceof Error && error.message === 'RESOURCE_NOT_FOUND') {
+      return NextResponse.json({ error: 'Material not found' }, { status: 404 });
+    }
+    console.error('Admin e-learning delete error:', error);
+    return NextResponse.json({ error: 'Could not delete this item. Please try again.' }, { status: 500 });
+  }
 
   return NextResponse.json({ success: true });
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,7 +12,7 @@ import { getDefaultPublicSiteContent } from '@/lib/site-content-defaults';
 type IdCardConfig = ReturnType<typeof getDefaultPublicSiteContent>[typeof SITE_CONTENT_KEYS.idCard];
 
 export function IdCardEditor() {
-  const initial = getDefaultPublicSiteContent()[SITE_CONTENT_KEYS.idCard];
+  const initial = useMemo(() => getDefaultPublicSiteContent()[SITE_CONTENT_KEYS.idCard], []);
   const [data, setData] = useState<IdCardConfig>(initial);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

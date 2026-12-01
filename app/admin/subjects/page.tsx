@@ -20,9 +20,15 @@ export default function SubjectsPage() {
   const [editCode, setEditCode] = useState('');
 
   async function loadSubjects() {
-    const res = await fetch('/api/admin/subjects', { credentials: 'include' });
-    const data = await res.json();
-    if (res.ok) setSubjects(data.subjects ?? []);
+    try {
+      const res = await fetch('/api/admin/subjects', { credentials: 'include' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load subjects');
+      setSubjects(data.subjects ?? []);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load subjects');
+    }
   }
 
   useEffect(() => {
@@ -52,21 +58,37 @@ export default function SubjectsPage() {
   }
 
   async function toggleActive(subject: SubjectRow) {
-    await fetch('/api/admin/subjects', {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: subject.id, isActive: !subject.isActive }),
-    });
-    await loadSubjects();
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/subjects', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: subject.id, isActive: !subject.isActive }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update subject status');
+      await loadSubjects();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to update subject status');
+    }
   }
 
   async function removeSubject(id: string) {
-    await fetch(`/api/admin/subjects?id=${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      credentials: 'include',
-    });
-    await loadSubjects();
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/subjects?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to delete subject');
+      if (data.message) setError(data.message);
+      await loadSubjects();
+      if (data.message) setError(data.message);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to delete subject');
+    }
   }
 
   async function saveSubjectEdit() {

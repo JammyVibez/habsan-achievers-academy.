@@ -34,6 +34,8 @@ export function AdminAddUser() {
       setResult({ email: data.email, temporaryPassword: data.temporaryPassword });
       setForm({ firstName: '', lastName: '', email: '', phone: '' });
       router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Account could not be created');
     } finally {
       setSaving(false);
     }

@@ -11,6 +11,7 @@ import {
   type TeacherCreationData,
 } from '@/lib/teacher-utils';
 import { ensureSubjectByName, nextStaffSequence } from '@/lib/sequences';
+import { requireAdminFromRequest } from '@/lib/require-admin-api';
 
 function normalizeAssignment(a: SubjectClassAssignment): { subject: string; classLevel: string } {
   return { subject: a.subject.trim(), classLevel: a.classLevel.trim() };
@@ -28,6 +29,9 @@ function buildAssignmentsFromPayload(data: TeacherCreationData & { subjectsAssig
 }
 
 export async function POST(request: NextRequest) {
+  const admin = await requireAdminFromRequest(request);
+  if (!admin.ok) return admin.response;
+
   try {
     const data: TeacherCreationData & { subjectsAssigned?: string[] } = await request.json();
 
