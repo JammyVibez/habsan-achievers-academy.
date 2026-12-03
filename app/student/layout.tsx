@@ -13,14 +13,16 @@ export default async function StudentLayout({ children }: { children: React.Reac
     redirect('/login')
   }
 
+  const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Student'
+
   return (
-    <div className="flex min-h-screen bg-muted/30">
+    <div className="flex min-h-screen bg-cream/60">
       <StudentSidebar className="hidden md:flex" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-14 items-center justify-between border-b bg-card px-3 md:hidden">
+        <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/10 bg-forest px-3 md:hidden">
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Open menu">
+              <Button variant="ghost" size="icon" aria-label="Open menu" className="text-white hover:bg-white/10 hover:text-white">
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
@@ -31,10 +33,10 @@ export default async function StudentLayout({ children }: { children: React.Reac
               <StudentSidebar className="w-full border-r-0" />
             </SheetContent>
           </Sheet>
-          <p className="text-sm font-semibold">Student Dashboard</p>
+          <p className="truncate font-heading text-[12.5px] font-semibold tracking-wide text-white">Student workspace</p>
           <div className="w-9" />
         </div>
-        <StudentHeader className="hidden md:flex" />
+        <StudentHeader className="hidden md:flex" name={fullName} email={user.email} />
         <main className="flex-1 p-3 sm:p-4 md:p-6">{children}</main>
       </div>
     </div>
