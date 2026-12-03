@@ -25,8 +25,12 @@ type ApiTeacher = {
   phone: string;
   subjects: string[];
   classes: string[];
+  homeroomClass: string;
+  subjectClassAssignments: { subject: string; classLevel: string }[];
   status: string;
 };
+
+type SubjectOption = { id: string; name: string };
 
 function formatTeacherStatus(status: string) {
   return status.replace(/_/g, ' ');
@@ -37,12 +41,22 @@ export default function AdminTeachersPage() {
   const [detailTeacher, setDetailTeacher] = useState<ApiTeacher | null>(null);
   const [editTeacher, setEditTeacher] = useState<ApiTeacher | null>(null);
   const [deleteTeacher, setDeleteTeacher] = useState<ApiTeacher | null>(null);
+  const [transferDialogOpen, setTransferDialogOpen] = useState(false);
+  const [transferSubject, setTransferSubject] = useState('');
+  const [transferFromId, setTransferFromId] = useState('');
+  const [transferToId, setTransferToId] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [teachers, setTeachers] = useState<ApiTeacher[]>([]);
+  const [subjectOptions, setSubjectOptions] = useState<SubjectOption[]>([]);
+  const [classOptions, setClassOptions] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const teachersWithTransferSubject = teachers.filter((teacher) => teacher.subjects.includes(transferSubject));
+  const transferSource = teachers.find((teacher) => teacher.id === transferFromId);
+  const transferTarget = teachers.find((teacher) => teacher.id === transferToId);
 
   const filteredTeachers = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -73,6 +87,8 @@ export default function AdminTeachersPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load teachers');
       setTeachers(data.teachers ?? []);
+      setSubjectOptions(data.subjects ?? []);
+      setClassOptions(data.classes ?? []);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load teachers');
       setTeachers([]);
@@ -101,8 +117,14 @@ export default function AdminTeachersPage() {
           firstName,
           lastName,
           phone: editTeacher.phone === '—' ? '' : editTeacher.phone,
-          homeroomClass: editTeacher.classes[0] ?? '',
+          homeroomClass: editTeacher.homeroomClass,
           status: editTeacher.status,
+          subjectClassAssignments: editTeacher.subjectClassAssignments,
+          transferSubjectClassAssignments: editTeacher.subjectClassAssignments.filter((assignment) =>
+            !teachers.find((teacher) => teacher.id === editTeacher.id)?.subjectClassAssignments.some((current) =>
+              current.subject.toLowerCase() === assignment.subject.toLowerCase() && current.classLevel.toLowerCase() === assignment.classLevel.toLowerCase(),
+            ),
+          ),
         }),
       });
       const data = await res.json();
@@ -111,6 +133,49 @@ export default function AdminTeachersPage() {
       await loadTeachers();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : 'Failed to update teacher');
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function handleTransferSubject() {
+    if (!transferSource || !transferTarget || !transferSubject) return;
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      const sourceAssignments = transferSource.subjectClassAssignments.filter((assignment) => assignment.subject === transferSubject);
+      const assignmentKeys = new Set(transferTarget.subjectClassAssignments.map((assignment) => `${assignment.subject.toLowerCase()}|${assignment.classLevel.toLowerCase()}`));
+      const mergedAssignments = [
+        ...transferTarget.subjectClassAssignments,
+        ...sourceAssignments.filter((assignment) => !assignmentKeys.has(`${assignment.subject.toLowerCase()}|${assignment.classLevel.toLowerCase()}`)),
+      ];
+      const nameParts = transferTarget.name.trim().split(" ").filter(Boolean);
+      const firstName = nameParts.shift() ?? "";
+      const lastName = nameParts.join(" ") || "-";
+      const res = await fetch('/api/admin/teachers', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: transferTarget.id,
+          firstName,
+          lastName,
+          phone: transferTarget.phone === '—' ? '' : transferTarget.phone,
+          homeroomClass: transferTarget.homeroomClass,
+          status: transferTarget.status,
+          subjectClassAssignments: mergedAssignments,
+          transferSubjectClassAssignments: sourceAssignments,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to reassign subject');
+      setTransferDialogOpen(false);
+      setTransferSubject('');
+      setTransferFromId('');
+      setTransferToId('');
+      await loadTeachers();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Failed to reassign subject');
     } finally {
       setActionLoading(false);
     }
@@ -138,6 +203,55 @@ export default function AdminTeachersPage() {
 
   return (
     <div className="space-y-6">
+      <Dialog open={transferDialogOpen} onOpenChange={(open) => {
+        setTransferDialogOpen(open);
+        if (!open) setActionError(null);
+      }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reassign a subject</DialogTitle>
+            <DialogDescription>Move every class assignment for a subject from one teacher to another. The former teacher will lose access to those assignments.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Select value={transferSubject} onValueChange={(subject) => {
+              setTransferSubject(subject);
+              const owners = teachers.filter((teacher) => teacher.subjects.includes(subject));
+              setTransferFromId(owners[0]?.id ?? '');
+              setTransferToId(teachers.find((teacher) => teacher.id !== owners[0]?.id)?.id ?? '');
+              setActionError(null);
+            }} disabled={actionLoading}>
+              <SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger>
+              <SelectContent>
+                {[...new Set(teachers.flatMap((teacher) => teacher.subjects))].sort().map((subject) => <SelectItem key={subject} value={subject}>{subject}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={transferFromId} onValueChange={(id) => {
+              setTransferFromId(id);
+              if (id === transferToId) setTransferToId(teachers.find((teacher) => teacher.id !== id)?.id ?? '');
+            }} disabled={actionLoading || !transferSubject}>
+              <SelectTrigger><SelectValue placeholder="Current teacher" /></SelectTrigger>
+              <SelectContent>
+                {teachersWithTransferSubject.map((teacher) => <SelectItem key={teacher.id} value={teacher.id}>{teacher.name} · {teacher.staffId}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={transferToId} onValueChange={setTransferToId} disabled={actionLoading || !transferFromId}>
+              <SelectTrigger><SelectValue placeholder="New teacher" /></SelectTrigger>
+              <SelectContent>
+                {teachers.filter((teacher) => teacher.id !== transferFromId).map((teacher) => <SelectItem key={teacher.id} value={teacher.id}>{teacher.name} · {teacher.staffId}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {transferSource && transferSubject ? (
+              <p className="text-xs text-muted-foreground">{transferSource.subjectClassAssignments.filter((assignment) => assignment.subject === transferSubject).length} class assignment(s) will move with {transferSubject}.</p>
+            ) : null}
+            {actionError ? <p className="text-sm text-destructive">{actionError}</p> : null}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setTransferDialogOpen(false)} disabled={actionLoading}>Cancel</Button>
+            <Button type="button" onClick={() => void handleTransferSubject()} disabled={actionLoading || !transferSource || !transferTarget || transferSource.id === transferTarget.id || !transferSource.subjectClassAssignments.some((assignment) => assignment.subject === transferSubject)}>{actionLoading ? 'Reassigning…' : 'Reassign subject'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <AddTeacherModal
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -212,7 +326,7 @@ export default function AdminTeachersPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Edit teacher</DialogTitle>
-            <DialogDescription>Update teacher basic details.</DialogDescription>
+            <DialogDescription>Update teacher details and manage the subjects assigned to each class.</DialogDescription>
           </DialogHeader>
           {editTeacher ? (
             <div className="space-y-3">
@@ -229,11 +343,71 @@ export default function AdminTeachersPage() {
                 disabled={actionLoading}
               />
               <Input
-                value={editTeacher.classes[0] ?? ''}
-                onChange={(e) => setEditTeacher({ ...editTeacher, classes: e.target.value ? [e.target.value] : [] })}
+                value={editTeacher.homeroomClass}
+                onChange={(e) => setEditTeacher({ ...editTeacher, homeroomClass: e.target.value })}
                 placeholder="Homeroom class (optional)"
                 disabled={actionLoading}
               />
+              <div className="space-y-2 border-t pt-3">
+                <div>
+                  <h3 className="text-sm font-medium">Subject assignments</h3>
+                  <p className="text-xs text-muted-foreground">Assign subjects by class. Saving transfers any matching class/subject assignment from another teacher.</p>
+                </div>
+                <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                  {editTeacher.subjectClassAssignments.map((assignment, index) => (
+                    <div key={`${assignment.subject}-${assignment.classLevel}-${index}`} className="flex gap-2">
+                      <Select
+                        value={assignment.subject}
+                        onValueChange={(value) => setEditTeacher({
+                          ...editTeacher,
+                          subjectClassAssignments: editTeacher.subjectClassAssignments.map((item, itemIndex) => itemIndex === index ? { ...item, subject: value } : item),
+                        })}
+                        disabled={actionLoading}
+                      >
+                        <SelectTrigger className="min-w-0 flex-1"><SelectValue placeholder="Subject" /></SelectTrigger>
+                        <SelectContent>
+                          {subjectOptions.map((subject) => <SelectItem key={subject.id} value={subject.name}>{subject.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <Select
+                        value={assignment.classLevel}
+                        onValueChange={(value) => setEditTeacher({
+                          ...editTeacher,
+                          subjectClassAssignments: editTeacher.subjectClassAssignments.map((item, itemIndex) => itemIndex === index ? { ...item, classLevel: value } : item),
+                        })}
+                        disabled={actionLoading}
+                      >
+                        <SelectTrigger className="min-w-0 flex-1"><SelectValue placeholder="Class" /></SelectTrigger>
+                        <SelectContent>
+                          {classOptions.map((classLevel) => <SelectItem key={classLevel} value={classLevel}>{classLevel}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        aria-label={`Remove ${assignment.subject} from ${assignment.classLevel}`}
+                        onClick={() => setEditTeacher({
+                          ...editTeacher,
+                          subjectClassAssignments: editTeacher.subjectClassAssignments.filter((_, itemIndex) => itemIndex !== index),
+                        })}
+                        disabled={actionLoading}
+                      ><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  ))}
+                  {editTeacher.subjectClassAssignments.length === 0 ? <p className="text-sm text-muted-foreground">No subjects assigned.</p> : null}
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={actionLoading || subjectOptions.length === 0 || classOptions.length === 0}
+                  onClick={() => setEditTeacher({
+                    ...editTeacher,
+                    subjectClassAssignments: [...editTeacher.subjectClassAssignments, { subject: subjectOptions[0]!.name, classLevel: classOptions[0]! }],
+                  })}
+                ><Plus className="mr-2 h-4 w-4" />Add subject assignment</Button>
+              </div>
               <Select
                 value={editTeacher.status}
                 onValueChange={(value) => setEditTeacher({ ...editTeacher, status: value })}
@@ -297,6 +471,15 @@ export default function AdminTeachersPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button type="button" variant="outline" onClick={() => {
+            setActionError(null);
+            setTransferSubject('');
+            setTransferFromId('');
+            setTransferToId('');
+            setTransferDialogOpen(true);
+          }}>
+            Reassign subject
+          </Button>
           <Button variant="outline" asChild>
             <a href="/api/admin/teachers?format=csv">
               <Download className="mr-2 h-4 w-4" />
@@ -416,7 +599,7 @@ export default function AdminTeachersPage() {
                               variant="outline"
                               onClick={() => {
                                 setActionError(null);
-                                setEditTeacher(teacher);
+                                setEditTeacher({ ...teacher, subjectClassAssignments: [...teacher.subjectClassAssignments] });
                               }}
                             >
                               <Edit className="mr-2 h-4 w-4" />
