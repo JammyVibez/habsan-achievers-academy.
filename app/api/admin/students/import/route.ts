@@ -1,14 +1,64 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
 import { getClassCatalog } from '@/lib/class-catalog';
-import { createStudentAccount, StudentInputError } from '@/lib/student-service';
+import { createStudentAccount, prepareStudentCredentials, StudentInputError } from '@/lib/student-service';
+import { nextAdmissionSequence } from '@/lib/sequences';
+import {
+  databaseSchemaMessage,
+  databaseUnavailableMessage,
+  isPrismaConnectionError,
+  isPrismaMissingTable,
+} from '@/lib/prisma-errors';
 import type { StudentCreationData } from '@/lib/student-utils';
 import { requestAuditMetadata, writeAdminAudit } from '@/lib/admin-audit';
 
 export const dynamic = 'force-dynamic';
+
+/** Turn a database failure into something the reviewer can act on instead of a bare 500. */
+function failureResponse(error: unknown) {
+  console.error('Student import error:', error);
+  const message = error instanceof Error ? error.message : '';
+  const code = error instanceof Prisma.PrismaClientKnownRequestError ? error.code : '';
+
+  if (code === 'P2028' || /transaction (already closed|timed out)|timed out/i.test(message)) {
+    return NextResponse.json(
+      { error: 'The import took too long and was rolled back, so no students were saved. Import fewer rows at a time, for example 25, and try again.' },
+      { status: 409 },
+    );
+  }
+  if (code === 'P2002') {
+    return NextResponse.json(
+      { error: 'An email address or admission number in this batch already exists, so no students were saved. Another import may have run at the same time; refresh the student list and retry.' },
+      { status: 409 },
+    );
+  }
+  if (code === 'P2003') {
+    return NextResponse.json(
+      { error: 'A linked record is missing, so no students were saved. Check that the classes and your admin account still exist, then retry.' },
+      { status: 409 },
+    );
+  }
+  if (message.includes('EMAXCONNSESSION') || /max clients reached|too many clients/i.test(message)) {
+    return NextResponse.json(
+      { error: 'The database connection pool is full right now, so no students were saved. Retry in a moment.' },
+      { status: 503 },
+    );
+  }
+  if (isPrismaMissingTable(error)) {
+    return NextResponse.json({ error: databaseSchemaMessage() }, { status: 503 });
+  }
+  if (isPrismaConnectionError(error)) {
+    return NextResponse.json({ error: databaseUnavailableMessage() }, { status: 503 });
+  }
+  return NextResponse.json(
+    { error: 'Import failed; no rows were saved. Nothing was written; please retry.' },
+    { status: 500 },
+  );
+}
 
 function validateRow(row: unknown, classes: string[], index: number) {
   const errors: string[] = [];
@@ -100,19 +150,31 @@ export async function POST(request: NextRequest) {
 
   const metadata = requestAuditMetadata(request);
   try {
-    const created = await prisma.$transaction(async (tx) => {
-      const results = [];
-      for (const entry of validated) results.push(await createStudentAccount(entry.data, tx));
-      await writeAdminAudit(tx, {
-        userId: admin.userId, action: 'student.bulk_import', entityType: 'student_batch',
-        newValues: { count: results.length, admissionNumbers: results.map((result) => result.admissionNumber) }, ...metadata,
-      });
-      return results;
-    });
+    // Admission numbers and password hashes are prepared before the transaction opens:
+    // bcrypt hashing and a full admission scan per row used to run inside the
+    // transaction, so a large batch could hit the timeout and be rolled back.
+    const year = new Date().getFullYear();
+    const firstSequence = await nextAdmissionSequence(year);
+    const prepared = await Promise.all(
+      validated.map((_, index) => prepareStudentCredentials(year, firstSequence + index)),
+    );
+    const created = await prisma.$transaction(
+      async (tx) => {
+        const results = [];
+        for (const [index, entry] of validated.entries()) {
+          results.push(await createStudentAccount(entry.data, tx, prepared[index]));
+        }
+        await writeAdminAudit(tx, {
+          userId: admin.userId, action: 'student.bulk_import', entityType: 'student_batch',
+          newValues: { count: results.length, admissionNumbers: results.map((result) => result.admissionNumber) }, ...metadata,
+        });
+        return results;
+      },
+      { maxWait: 15_000, timeout: 60_000 },
+    );
     return NextResponse.json({ success: true, imported: created.length, students: created.map(({ admissionNumber, email, defaultPassword }) => ({ admissionNumber, email, defaultPassword })) }, { status: 201 });
   } catch (error) {
     if (error instanceof StudentInputError) return NextResponse.json({ error: error.message }, { status: 400 });
-    console.error('Student import error:', error);
-    return NextResponse.json({ error: 'Import failed; no rows were saved.' }, { status: 500 });
+    return failureResponse(error);
   }
 }

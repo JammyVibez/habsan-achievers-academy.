@@ -17,6 +17,27 @@ export type CreatedStudentAccount = {
   studentId: string;
 };
 
+/**
+ * Credentials that can be produced before a transaction opens. Bulk imports
+ * hash passwords and allocate admission numbers up front so the transaction
+ * only writes rows; hashing inside a transaction is slow enough to time out a
+ * whole batch and roll it back.
+ */
+export type PreparedStudentCredentials = {
+  admissionNumber: string;
+  defaultPassword: string;
+  passwordHash: string;
+};
+
+export async function prepareStudentCredentials(year: number, sequence: number): Promise<PreparedStudentCredentials> {
+  const defaultPassword = generateDefaultPassword();
+  return {
+    admissionNumber: generateAdmissionNumber(year, sequence),
+    defaultPassword,
+    passwordHash: await hashPassword(defaultPassword),
+  };
+}
+
 /** Thrown for invalid or incomplete student details (safe to show to the user). */
 export class StudentInputError extends Error {
   constructor(message: string) {
@@ -34,6 +55,7 @@ function clean(value: string | null | undefined): string {
 export async function createStudentAccount(
   data: StudentCreationData,
   client?: Prisma.TransactionClient,
+  prepared?: PreparedStudentCredentials,
 ): Promise<CreatedStudentAccount> {
   const firstName = clean(data.firstName);
   const lastName = clean(data.lastName);
@@ -59,11 +81,10 @@ export async function createStudentAccount(
   }
 
   const year = new Date().getFullYear();
-  const seq = await nextAdmissionSequence(year, client ?? prisma);
-  const admissionNumber = generateAdmissionNumber(year, seq);
-  const defaultPassword = generateDefaultPassword();
+  const credentials = prepared
+    ?? await prepareStudentCredentials(year, await nextAdmissionSequence(year, client ?? prisma));
+  const { admissionNumber, defaultPassword, passwordHash } = credentials;
   const gender = data.gender === 'Female' ? 'Female' : 'Male';
-  const passwordHash = await hashPassword(defaultPassword);
   const parentName = clean(data.parentGuardianName) || 'Parent / Guardian';
 
   const createRecords = async (tx: Prisma.TransactionClient) => {
