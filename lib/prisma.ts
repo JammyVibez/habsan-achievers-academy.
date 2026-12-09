@@ -24,20 +24,25 @@ export function poolerSafeDatabaseUrl(raw: string | undefined): string | undefin
 
   const host = url.hostname.toLowerCase();
   const isSupabasePooler = host.includes('pooler.supabase.com') || host.includes('pooler.supabase.co');
-  if (!isSupabasePooler || url.port !== '5432') return raw;
+  if (!isSupabasePooler) return raw;
 
-  url.port = '6543';
+  if (url.port === '5432') url.port = '6543';
+  if (url.port !== '6543') return raw;
+
+  // Prisma needs transaction-pooling mode, one connection per instance and SSL.
   if (!url.searchParams.has('pgbouncer')) url.searchParams.set('pgbouncer', 'true');
   if (!url.searchParams.has('connection_limit')) url.searchParams.set('connection_limit', '1');
+  if (!url.searchParams.has('sslmode')) url.searchParams.set('sslmode', 'require');
+
   return url.toString();
 }
 
 const databaseUrl = poolerSafeDatabaseUrl(process.env.DATABASE_URL);
-const usesTransactionPooler = Boolean(databaseUrl) && databaseUrl !== process.env.DATABASE_URL;
+const adjustedDatabaseUrl = Boolean(databaseUrl) && databaseUrl !== process.env.DATABASE_URL;
 
-if (usesTransactionPooler && process.env.NODE_ENV !== 'test') {
+if (adjustedDatabaseUrl && process.env.NODE_ENV !== 'test') {
   console.warn(
-    'DATABASE_URL used the Supabase session pooler (port 5432). Queries now run through the transaction pooler (port 6543). Update the environment value to port 6543 to remove this rewrite.',
+    'DATABASE_URL was adjusted for the Supabase transaction pooler (port 6543). Update the environment value to include port 6543, pgbouncer=true, connection_limit=1 and sslmode=require to remove this rewrite.',
   );
 }
 
