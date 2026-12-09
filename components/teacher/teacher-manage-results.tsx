@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ManageResultsTable, type ManageResultRow } from '@/components/results/manage-results-table';
 import { SessionTermPicker } from '@/components/academic/session-term-picker';
 import type { AcademicSessionOption } from '@/lib/academic-calendar-types';
+import { readJson } from '@/lib/api-json';
 
 export function TeacherManageResults() {
   const [sessions, setSessions] = useState<AcademicSessionOption[]>([]);
@@ -24,8 +25,8 @@ export function TeacherManageResults() {
     try {
       const params = new URLSearchParams({ sessionId, termId });
       const res = await fetch(`/api/teacher/results/list?${params}`, { credentials: 'include' });
-      const data = await res.json();
-      if (!res.ok) {
+      const { data, error: replyError } = await readJson(res);
+      if (replyError) {
         setRows([]);
         return;
       }
@@ -38,8 +39,8 @@ export function TeacherManageResults() {
   useEffect(() => {
     async function loadSessions() {
       const res = await fetch('/api/teacher/results/list', { credentials: 'include' });
-      const data = await res.json();
-      if (!res.ok) return;
+      const { data, error: replyError } = await readJson(res);
+      if (replyError) return;
       const sessionRows = Array.isArray(data.sessions) ? data.sessions : [];
       setSessions(sessionRows);
       if (data.current?.sessionId) setSessionId(data.current.sessionId);

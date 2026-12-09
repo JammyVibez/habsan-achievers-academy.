@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle, Download, Eye, EyeOff, Info, Loader } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ReportCardView, type ReportCardViewData } from '@/components/results/report-card-view';
+import { readJson } from '@/lib/api-json';
 
 function openReportCardHtml(html: string) {
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -45,17 +46,17 @@ export function StudentResultsPanel() {
     setProfileError(null);
     try {
       const res = await fetch('/api/student/profile', { credentials: 'include' });
-      const data = await res.json();
-      if (!res.ok) {
-        setProfileError(data.error || 'Could not load your profile.');
+      const { data, error: replyError } = await readJson(res);
+      if (replyError) {
+        setProfileError(replyError);
         return;
       }
       setAdmissionNumber(data.admissionNumber ?? '');
       setClassLevel(data.classLevel ?? '');
 
       const ctxRes = await fetch('/api/student/results', { credentials: 'include' });
-      const ctxData = await ctxRes.json();
-      if (ctxRes.ok) {
+      const { data: ctxData, error: ctxError } = await readJson(ctxRes);
+      if (!ctxError) {
         setSessionTermOptions(ctxData.sessions ?? []);
         if (ctxData.current?.sessionId) setSelectedSessionId(ctxData.current.sessionId);
         if (ctxData.current?.termId) setSelectedTermId(ctxData.current.termId);
@@ -86,9 +87,9 @@ export function StudentResultsPanel() {
           termId: selectedTermId || undefined,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Failed to load results');
+      const { data, error: replyError } = await readJson(res);
+      if (replyError) {
+        setError(replyError);
         return;
       }
       setResults(data.results as ReportCardViewData);
@@ -115,9 +116,9 @@ export function StudentResultsPanel() {
           termId: selectedTermId || undefined,
         }),
       });
-      const data = await response.json();
-      if (!response.ok) {
-        setError(data.error || 'Failed to generate report card');
+      const { data, error: replyError } = await readJson(response);
+      if (replyError) {
+        setError(replyError);
         return;
       }
       if (typeof data.html === 'string' && data.html.length > 0) {

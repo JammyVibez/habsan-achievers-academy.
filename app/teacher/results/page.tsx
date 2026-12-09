@@ -9,6 +9,7 @@ import { ResultUploadForm } from "@/components/teacher/result-upload-form"
 import { TeacherManageResults } from "@/components/teacher/teacher-manage-results"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Plus, FileText } from "lucide-react"
+import { readJson } from "@/lib/api-json"
 
 export default function TeacherResultsPage() {
   const searchParams = useSearchParams()
@@ -27,6 +28,7 @@ export default function TeacherResultsPage() {
   const [selectedSubject, setSelectedSubject] = useState(searchParams.get("subject") || "")
   const [stats, setStats] = useState({ students: 0, uploadedThisTerm: 0, pending: 0, subjects: 0 })
   const [recentUploads, setRecentUploads] = useState<Array<{ subject: string; classLevel: string; updatedAt: string }>>([])
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (prefillStudent) setShowEntryForm(true)
@@ -36,8 +38,12 @@ export default function TeacherResultsPage() {
     async function load() {
       try {
         const res = await fetch("/api/teacher/dashboard", { credentials: "include" })
-        const data = await res.json()
-        if (!res.ok) return
+        const { data, error: replyError } = await readJson(res)
+        if (replyError) {
+          setLoadError(replyError)
+          return
+        }
+        setLoadError(null)
         setStats({
           students: data.stats?.students ?? 0,
           uploadedThisTerm: data.stats?.uploadedThisTerm ?? 0,
@@ -75,6 +81,12 @@ export default function TeacherResultsPage() {
           Enter Results
         </Button>
       </div>
+
+      {loadError ? (
+        <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-[12.5px] text-amber-900">
+          {loadError}
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card>

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ResultUploadForm } from "@/components/teacher/result-upload-form"
 import { ManageResultsTable, type ManageResultRow } from "@/components/results/manage-results-table"
 import { Upload, Download } from "lucide-react"
+import { readJson } from "@/lib/api-json"
 
 export default function AdminResultsPage() {
   const [selectedClass, setSelectedClass] = useState("")
@@ -36,8 +37,8 @@ export default function AdminResultsPage() {
     async function load() {
       try {
         const res = await fetch("/api/admin/results/summary", { credentials: "include" })
-        const data = await res.json()
-        if (!res.ok) return
+        const { data, error: replyError } = await readJson(res)
+        if (replyError) return
         setSummary({
           totalStudents: data.totalStudents ?? 0,
           uploaded: data.uploaded ?? 0,
@@ -61,8 +62,8 @@ export default function AdminResultsPage() {
       if (selectedTerm) params.set("termId", selectedTerm)
       if (selectedTeacher && selectedTeacher !== "all") params.set("teacherId", selectedTeacher)
       const res = await fetch(`/api/admin/results/list?${params.toString()}`, { credentials: "include" })
-      const data = await res.json()
-      if (!res.ok) return
+      const { data, error: replyError } = await readJson(res)
+      if (replyError) return
       const loadedSessions = Array.isArray(data.sessions) ? data.sessions : []
       setSessions(loadedSessions)
       setTeachers(Array.isArray(data.teachers) ? data.teachers : [])
@@ -102,8 +103,8 @@ export default function AdminResultsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ classLevel: selectedClass, sessionId: selectedSession, termId: selectedTerm }),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? "Failed to generate report cards")
+      const { data, error: replyError } = await readJson(res)
+      if (replyError) throw new Error(replyError)
 
       const cards = Array.isArray(data.cards) ? data.cards as Array<{ html: string }> : []
       if (!cards.length) throw new Error('No report cards could be generated for this class and term.')

@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Edit, Loader2, Trash2 } from 'lucide-react';
 import { scoreToGrade } from '@/lib/grades';
+import { readJson } from '@/lib/api-json';
 
 export type ManageResultRow = {
   id: string;
@@ -78,8 +79,8 @@ export function ManageResultsTable({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ca1, ca2, exam }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to update result');
+      const { data, error: replyError } = await readJson(res);
+      if (replyError) throw new Error(replyError);
       setEditRow(null);
       onRefresh();
     } catch (e) {
@@ -98,8 +99,8 @@ export function ManageResultsTable({
         method: 'DELETE',
         credentials: 'include',
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to delete result');
+      const { data, error: replyError } = await readJson(res);
+      if (replyError) throw new Error(replyError);
       setDeleteRow(null);
       onRefresh();
     } catch (e) {

@@ -21,6 +21,7 @@ import {
 } from '@/lib/class-groups';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
+import { readJson } from '@/lib/api-json';
 
 type StudentScoreRow = {
   studentId: string;
@@ -316,9 +317,9 @@ export function ResultUploadForm({
     setError(null);
     try {
       const res = await fetch('/api/results/upload-meta', { credentials: 'include', cache: 'no-store' });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Could not load upload options.');
+      const { data, error: replyError } = await readJson(res);
+      if (replyError) {
+        setError(replyError);
         return;
       }
       setMetaRole(data.role === 'admin' ? 'admin' : 'teacher');
@@ -400,10 +401,10 @@ export function ResultUploadForm({
         `/api/teacher/class-students?classGroup=${encodeURIComponent(classAssigned)}`,
         { credentials: 'include' },
       );
-      const studentsData = await studentsRes.json();
-      if (!studentsRes.ok) {
+      const { data: studentsData, error: studentsError } = await readJson(studentsRes);
+      if (studentsError) {
         setStudentRows([]);
-        setError(studentsData.error || 'Could not load students for this class.');
+        setError(studentsError);
         return;
       }
 
@@ -418,7 +419,7 @@ export function ResultUploadForm({
           : `/api/teacher/results/list?sessionId=${encodeURIComponent(sessionId)}&termId=${encodeURIComponent(termId)}`;
 
       const resultsRes = await fetch(resultsListUrl, { credentials: 'include' });
-      const resultsData = await resultsRes.json();
+      const { data: resultsData, error: resultsError } = await readJson(resultsRes);
       const existingRows: Array<{
         admissionNumber: string;
         subject: string;
@@ -426,7 +427,7 @@ export function ResultUploadForm({
         ca1: number;
         ca2: number;
         exam: number;
-      }> = resultsRes.ok && Array.isArray(resultsData.rows) ? resultsData.rows : [];
+      }> = !resultsError && Array.isArray(resultsData.rows) ? resultsData.rows : [];
 
       const existingByAdmission = new Map(
         existingRows
@@ -538,10 +539,10 @@ export function ResultUploadForm({
         return;
       }
 
-      const data = await outcome.response.json();
+      const { data, error: uploadError } = await readJson(outcome.response);
 
-      if (!outcome.response.ok) {
-        throw new Error(data.error || 'Failed to upload results');
+      if (uploadError) {
+        throw new Error(uploadError);
       }
 
       setSuccess(true);

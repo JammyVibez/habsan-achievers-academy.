@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { readJson } from '@/lib/api-json';
 
 type Person = { id: string; name: string; role: string };
 type Contact = Person & { detail: string };
@@ -83,8 +84,8 @@ function ComposeForm({ onSent, admin }: { onSent: () => void; admin: boolean }) 
   useEffect(() => {
     let active = true;
     fetch('/api/messages', { credentials: 'include' })
-      .then((res) => res.json())
-      .then((data) => {
+      .then(async (res) => {
+        const { data } = await readJson(res);
         if (!active) return;
         setContacts(Array.isArray(data.contacts) ? data.contacts : []);
       })
@@ -109,9 +110,9 @@ function ComposeForm({ onSent, admin }: { onSent: () => void; admin: boolean }) 
           body,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setStatus(data.error ?? 'Message could not be sent');
+      const { data, error: replyError } = await readJson(res);
+      if (replyError) {
+        setStatus(replyError);
         return;
       }
       setStatus(data.delivered ? `Sent to ${data.delivered} people` : 'Message sent');
@@ -233,8 +234,8 @@ export function MessagesWorkspace({
           if (active) setNeedsAuth(true);
           return;
         }
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? 'Messages could not be loaded');
+        const { data, error: replyError } = await readJson(res);
+        if (replyError) throw new Error(replyError);
         if (!active) return;
         setInbox(Array.isArray(data.inbox) ? data.inbox : []);
         setSent(Array.isArray(data.sent) ? data.sent : []);
@@ -268,9 +269,9 @@ export function MessagesWorkspace({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ recipientId: replyTo.id, subject: selected?.subject, body: replyBody }),
     });
-    const data = await res.json();
-    if (!res.ok) {
-      setReplyStatus(data.error ?? 'Reply could not be sent');
+    const { data, error: replyError } = await readJson(res);
+    if (replyError) {
+      setReplyStatus(replyError);
       return;
     }
     setReplyBody('');

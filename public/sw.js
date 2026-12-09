@@ -1,5 +1,5 @@
 /* HABSAN offline service worker — caches visited pages & static assets */
-const CACHE_VERSION = 'haa-offline-v2';
+const CACHE_VERSION = 'haa-offline-v3';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGES_CACHE = `${CACHE_VERSION}-pages`;
 const API_CACHE = `${CACHE_VERSION}-api`;
@@ -29,30 +29,34 @@ self.addEventListener('activate', (event) => {
 });
 
 async function cacheFirst(request, cacheName) {
-  const cached = await caches.match(request);
+  const cached = await caches.match(request, { cacheName });
   if (cached) return cached;
   try {
     const response = await fetch(request);
-    if (response.ok) {
+    if (response.ok && response.type === 'basic') {
       const cache = await caches.open(cacheName);
       cache.put(request, response.clone());
     }
     return response;
   } catch {
-    return cached || Response.error();
+    return new Response('', { status: 504, statusText: 'Offline' });
   }
 }
 
-async function networkFirstWithCache(request, cacheName) {
+/**
+ * Build files change on every deploy. Always try the network first so the app
+ * never runs an old bundle against a new server, and keep the cache for offline.
+ */
+async function networkFirst(request, cacheName) {
   try {
     const response = await fetch(request);
-    if (response.ok) {
+    if (response.ok && response.type === 'basic') {
       const cache = await caches.open(cacheName);
       cache.put(request, response.clone());
     }
     return response;
   } catch {
-    const cached = await caches.match(request);
+    const cached = await caches.match(request, { cacheName });
     if (cached) return cached;
     throw new Error('offline');
   }
@@ -65,51 +69,38 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith('/_next/static/')) {
-    event.respondWith(cacheFirst(request, STATIC_CACHE));
-    return;
-  }
-
-  if (url.pathname.startsWith('/api/public/')) {
-    event.respondWith(
-      networkFirstWithCache(request, API_CACHE).catch(
-        () =>
-          caches.match(request) ||
-          new Response(JSON.stringify({ offline: true, error: 'You are offline' }), {
-            status: 503,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-      ),
-    );
-    return;
-  }
-
+  // Never intercept navigation data requests (App Router RSC payloads) or API calls.
+  if (request.headers.get('RSC') === '1' || url.searchParams.has('_rsc')) return;
   if (url.pathname.startsWith('/api/')) return;
 
+  if (url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(networkFirst(request, STATIC_CACHE));
+    return;
+  }
+
   const isDocument =
-    request.mode === 'navigate' ||
-    (request.headers.get('accept') || '').includes('text/html');
+    request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html');
 
   if (isDocument) {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          if (response.ok && response.type === 'basic') {
             caches.open(PAGES_CACHE).then((cache) => cache.put(request, response.clone()));
           }
           return response;
         })
         .catch(async () => {
-          const cached = await caches.match(request);
+          const cached = await caches.match(request, { cacheName: PAGES_CACHE });
           if (cached) return cached;
           const offlinePage = await caches.match(OFFLINE_URL);
-          return offlinePage || Response.error();
+          return offlinePage || new Response('', { status: 504, statusText: 'Offline' });
         }),
     );
     return;
   }
 
-  if (/\.(png|jpg|jpeg|svg|gif|webp|ico|woff2?|css|js)$/i.test(url.pathname)) {
+  if (/\.[a-z0-9]{2,5}$/i.test(url.pathname) && /\.(png|jpg|jpeg|svg|gif|webp|ico|woff2?|css|js)$/i.test(url.pathname)) {
     event.respondWith(cacheFirst(request, STATIC_CACHE));
   }
 });

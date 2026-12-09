@@ -13,6 +13,7 @@ import { SessionTermPicker } from '@/components/academic/session-term-picker';
 import type { AcademicSessionOption } from '@/lib/academic-calendar-types';
 import { ReportCardView, type ReportCardViewData } from '@/components/results/report-card-view';
 import { SCHOOL_BRAND, schoolPhoneLine } from '@/lib/school-brand';
+import { readJson } from '@/lib/api-json';
 
 function openReportCardHtml(html: string) {
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -46,8 +47,8 @@ export function AdvancedResultChecker() {
     void (async () => {
       try {
         const response = await fetch('/api/results/check');
-        const data = await response.json();
-        if (!response.ok) return;
+        const { data, error: replyError } = await readJson(response);
+        if (replyError) return;
         const rows = Array.isArray(data.sessions) ? data.sessions : [];
         setSessionTermOptions(rows);
         if (data.current?.sessionId) setSelectedSessionId(data.current.sessionId);
@@ -82,10 +83,10 @@ export function AdvancedResultChecker() {
         }),
       });
 
-      const data = await response.json();
+      const { data, error: replyError } = await readJson(response);
 
-      if (!response.ok) {
-        const base = data.error || 'Failed to retrieve results';
+      if (replyError) {
+        const base = replyError;
         const extra =
           typeof data.pinShopUrl === 'string' && data.pinShopUrl
             ? ` You can get a PIN at ${data.pinShopUrl}.`
@@ -118,10 +119,10 @@ export function AdvancedResultChecker() {
         }),
       });
 
-      const data = await response.json();
+      const { data, error: replyError } = await readJson(response);
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to generate report card');
+      if (replyError) {
+        throw new Error(replyError);
       }
 
       if (typeof data.html === 'string' && data.html.length > 0) {

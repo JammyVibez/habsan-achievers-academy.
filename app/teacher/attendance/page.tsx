@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { readJson } from '@/lib/api-json';
 
 type Student = {
   id: string;
@@ -39,9 +40,9 @@ export default function TeacherAttendancePage() {
       const params = new URLSearchParams({ date });
       if (classLevel) params.set('classLevel', classLevel);
       const res = await fetch(`/api/teacher/attendance?${params.toString()}`, { credentials: 'include' });
-      const data = await res.json();
-      if (!res.ok) {
-        setStatus(data.error ?? 'Attendance could not be loaded');
+      const { data, error: replyError } = await readJson(res);
+      if (replyError) {
+        setStatus(replyError);
         return;
       }
       setClasses(Array.isArray(data.classes) ? data.classes : []);
@@ -76,9 +77,9 @@ export default function TeacherAttendancePage() {
             .map((student) => ({ studentId: student.id, status: student.status, remarks: student.remarks })),
         }),
       });
-      const data = await res.json();
-      setStatus(res.ok ? `Saved attendance for ${data.saved} students.` : data.error ?? 'Attendance could not be saved');
-      if (res.ok) await load();
+      const { data, error: replyError } = await readJson(res);
+      setStatus(replyError ?? `Saved attendance for ${data.saved} students.`);
+      if (!replyError) await load();
     } finally {
       setSaving(false);
     }
