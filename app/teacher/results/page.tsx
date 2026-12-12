@@ -74,7 +74,10 @@ export default function TeacherResultsPage() {
           <h1 className="mt-1.5 font-heading text-[26px] font-semibold leading-tight tracking-tight text-forest sm:text-[30px]">
             Results entry
           </h1>
-          <p className="mt-1.5 text-[13px] text-muted-foreground">Enter scores for a whole class at once, then upload.</p>
+          <p className="mt-1.5 text-[13px] text-muted-foreground">
+            Enter scores for a whole class, or search one student and save. You can also paste scores from a
+            spreadsheet.
+          </p>
         </div>
         <Button onClick={() => setShowEntryForm(true)}>
           <Plus className="mr-2 h-4 w-4" />
