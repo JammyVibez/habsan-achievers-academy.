@@ -22,6 +22,15 @@ import {
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { readJson } from '@/lib/api-json';
+import {
+  clearDraft,
+  clearDraftStudent,
+  draftContextKey,
+  readDraft,
+  readLatestDraft,
+  saveDraft,
+  type DraftScore,
+} from '@/lib/result-draft';
 
 type StudentScoreRow = {
   studentId: string;
@@ -408,8 +417,19 @@ export function ResultUploadForm({
   const [pasteText, setPasteText] = useState('');
   const [pasteSummary, setPasteSummary] = useState<string | null>(null);
 
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
+
   const prefillRowRef = useRef<HTMLDivElement | HTMLTableRowElement>(null);
+  const savedAdmissionsRef = useRef<Set<string>>(new Set());
+  const draftAppliedRef = useRef<string | null>(null);
+  const restoredSelectionRef = useRef(false);
   const { isOffline } = useNetworkStatus();
+
+  const draftContext = useMemo(
+    () => ({ subject, classAssigned, sessionId, termId }),
+    [subject, classAssigned, sessionId, termId],
+  );
+  const draftKey = draftContextKey(draftContext);
 
   const loadMeta = useCallback(async () => {
     setMetaLoading(true);
@@ -447,6 +467,38 @@ export function ResultUploadForm({
   useEffect(() => {
     void loadMeta();
   }, [loadMeta]);
+
+  // Reopen the last draft after a refresh, unless the page was opened for one student or subject.
+  useEffect(() => {
+    if (metaLoading || restoredSelectionRef.current) return;
+
+    const draft = readLatestDraft();
+    if (!draft || initialSubject || initialClass || prefillStudent) {
+      restoredSelectionRef.current = true;
+      return;
+    }
+
+    const session = sessions.find((s) => s.id === draft.sessionId);
+    if (sessions.length > 0) {
+      if (!session || !session.terms.some((t) => t.id === draft.termId)) {
+        restoredSelectionRef.current = true;
+        return;
+      }
+      if (subjects.length > 0 && !subjects.includes(draft.subject)) {
+        restoredSelectionRef.current = true;
+        return;
+      }
+    }
+
+    restoredSelectionRef.current = true;
+    setSubject(draft.subject);
+    setClassAssigned(draft.classAssigned);
+    setSessionId(draft.sessionId);
+    setTermId(draft.termId);
+    setDraftNotice(
+      `Saved scores for ${draft.subject} in ${draft.classAssigned} are on this device. They stay until you upload.`,
+    );
+  }, [metaLoading, sessions, subjects, initialSubject, initialClass, prefillStudent]);
 
   useEffect(() => {
     if (!prefillStudent) return;
@@ -560,6 +612,45 @@ export function ResultUploadForm({
     void loadClassRoster();
   }, [loadClassRoster]);
 
+  // Put the typed scores back when the class list arrives, so a refresh does not lose work.
+  useEffect(() => {
+    if (studentRows.length === 0) return;
+    if (draftAppliedRef.current === draftKey) return;
+
+    draftAppliedRef.current = draftKey;
+    const draft = readDraft(draftContext);
+    if (!draft) return;
+
+    const savedScores = draft.scores;
+    setStudentRows((prev) =>
+      prev.map((row) => {
+        const saved = savedScores[row.admissionNumber];
+        if (!saved) return row;
+        return { ...row, ca1: saved.ca1, ca2: saved.ca2, exam: saved.exam };
+      }),
+    );
+    setDraftNotice(
+      `Restored your saved scores for ${subject} in ${classAssigned}. They stay on this device until you upload.`,
+    );
+  }, [studentRows.length, draftKey, draftContext, subject, classAssigned]);
+
+  // Keep the draft in step with the form, a moment after the last keystroke.
+  useEffect(() => {
+    if (!subject || !classAssigned || !sessionId || !termId) return;
+
+    const timer = setTimeout(() => {
+      const scores: Record<string, DraftScore> = {};
+      for (const row of studentRows) {
+        if (!rowHasScores(row)) continue;
+        if (savedAdmissionsRef.current.has(row.admissionNumber)) continue;
+        scores[row.admissionNumber] = { ca1: row.ca1, ca2: row.ca2, exam: row.exam };
+      }
+      saveDraft(draftContext, scores);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [studentRows, subject, classAssigned, sessionId, termId, draftContext]);
+
   useEffect(() => {
     if (!prefillStudent || studentRows.length === 0) return;
     prefillRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -584,6 +675,7 @@ export function ResultUploadForm({
   }, [studentRows, searchQuery]);
 
   function updateScore(admissionNumber: string, field: 'ca1' | 'ca2' | 'exam', value: string) {
+    savedAdmissionsRef.current.delete(admissionNumber);
     setStudentRows((prev) =>
       prev.map((row) => (row.admissionNumber === admissionNumber ? { ...row, [field]: value } : row)),
     );
@@ -640,6 +732,8 @@ export function ResultUploadForm({
       });
 
       if (outcome.queued) {
+        savedAdmissionsRef.current.add(row.admissionNumber);
+        clearDraftStudent(draftContext, row.admissionNumber);
         setSuccess(true);
         setSuccessMessage(`${row.studentName} saved offline. It will upload when your connection returns.`);
         setTimeout(() => setSuccess(false), 6000);
@@ -651,6 +745,8 @@ export function ResultUploadForm({
         throw new Error(uploadError);
       }
 
+      savedAdmissionsRef.current.add(row.admissionNumber);
+      clearDraftStudent(draftContext, row.admissionNumber);
       setSuccess(true);
       setSuccessMessage(`${row.studentName} saved for ${subject} in ${classAssigned}.`);
       onUploaded?.();
@@ -772,6 +868,7 @@ export function ResultUploadForm({
       });
 
       if (outcome.queued) {
+        clearDraft(draftContext);
         setSuccess(true);
         setSuccessMessage(`${outcome.message} (${studentRows.length} students)`);
         setTimeout(() => setSuccess(false), 8000);
@@ -784,6 +881,10 @@ export function ResultUploadForm({
         throw new Error(uploadError);
       }
 
+      clearDraft(draftContext);
+      // These rows are on the server now, so the draft must not keep them.
+      for (const row of studentRows) savedAdmissionsRef.current.add(row.admissionNumber);
+      setDraftNotice(null);
       setSuccess(true);
       setSuccessMessage(data.message);
       onUploaded?.();
@@ -803,7 +904,8 @@ export function ResultUploadForm({
         <CardTitle>Enter Student Results</CardTitle>
         <CardDescription>
           Choose term, subject and class, then enter scores for the whole class or save one student at a time.
-          Use the search box to find a student by name.
+          Use the search box to find a student by name. Scores are kept on this device until you upload
+          them, so a refresh or a lost connection does not lose your work.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -830,6 +932,26 @@ export function ResultUploadForm({
             <Alert className="bg-green-50 border-green-200">
               <CheckCircle className="h-4 w-4 text-green-600" />
               <AlertDescription className="text-green-800">{successMessage}</AlertDescription>
+            </Alert>
+          )}
+
+          {draftNotice && (
+            <Alert className="border-emerald-200 bg-emerald-50">
+              <Save className="h-4 w-4 text-emerald-700" />
+              <AlertDescription className="text-emerald-900">
+                <span className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <span>{draftNotice}</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 shrink-0 self-start text-emerald-800 sm:self-auto"
+                    onClick={() => setDraftNotice(null)}
+                  >
+                    Dismiss
+                  </Button>
+                </span>
+              </AlertDescription>
             </Alert>
           )}
 
@@ -1096,6 +1218,9 @@ export function ResultUploadForm({
                 variant="outline"
                 onClick={() => {
                   setStudentRows((prev) => prev.map((r) => ({ ...r, ca1: '', ca2: '', exam: '' })));
+                  savedAdmissionsRef.current.clear();
+                  clearDraft(draftContext);
+                  setDraftNotice(null);
                   setError(null);
                   setSuccess(false);
                 }}
