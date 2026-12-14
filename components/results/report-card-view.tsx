@@ -156,7 +156,7 @@ export function ReportCardView({ data }: { data: ReportCardViewData }) {
           alt=""
           width={720}
           height={720}
-          className="w-[78%] max-w-[520px] select-none opacity-[0.07] mix-blend-multiply grayscale"
+          className="w-[80%] max-w-[540px] select-none opacity-[0.16] mix-blend-multiply"
           priority={false}
         />
       </div>

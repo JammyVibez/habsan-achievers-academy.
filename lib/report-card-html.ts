@@ -135,8 +135,8 @@ export function buildReportCardHtml(
       width: 132mm;
       max-width: 90%;
       height: auto;
-      opacity: 0.13;
-      filter: grayscale(1) contrast(1.15);
+      opacity: 0.2;
+      filter: contrast(1.05);
       mix-blend-mode: multiply;
     }
     .frame,

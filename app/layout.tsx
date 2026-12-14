@@ -1,27 +1,33 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
-import { Inter, Playfair_Display, Poppins } from "next/font/google"
+import localFont from "next/font/local"
 import { Analytics } from "@vercel/analytics/next"
 import { Suspense } from "react"
 import { NetworkStatusProvider } from "@/components/offline/network-status-provider"
 import "./globals.css"
 
-const inter = Inter({
-  subsets: ["latin"],
+// Fonts are kept in app/fonts so the build never waits on Google Fonts.
+const inter = localFont({
+  src: "./fonts/inter-latin-400-800.woff2",
+  weight: "400 800",
   variable: "--font-inter",
   display: "swap",
 })
 
-const poppins = Poppins({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
+const poppins = localFont({
+  src: [
+    { path: "./fonts/poppins-latin-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/poppins-latin-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/poppins-latin-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/poppins-latin-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-poppins",
   display: "swap",
 })
 
-const display = Playfair_Display({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
+const display = localFont({
+  src: "./fonts/playfair-latin-400-700.woff2",
+  weight: "400 700",
   variable: "--font-display",
   display: "swap",
 })
