@@ -11,7 +11,7 @@ export default function ResultsPage() {
         <PageHero
           eyebrow="Results portal"
           title="Check Your Results"
-          subtitle="Enter your admission number and result PIN to view your end-of-term result, class statistics and a printable report card."
+          subtitle="Enter your admission number and result PIN to view your term result, class statistics and a printable report card."
           breadcrumb={[{ href: '/', label: 'Home' }, { label: 'Results' }]}
         />
         <div className="container max-w-5xl py-10 sm:py-12">

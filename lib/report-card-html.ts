@@ -1,5 +1,5 @@
 import type { ReportCardPayload } from '@/lib/report-card';
-import { SCHOOL_BRAND, schoolPhoneLine } from '@/lib/school-brand';
+import { SCHOOL_BRAND, reportTitleForTerm, schoolPhoneLine } from '@/lib/school-brand';
 import { NIGERIAN_GRADING_SCALE } from '@/lib/grading';
 
 function esc(s: string): string {
@@ -47,6 +47,7 @@ export function buildReportCardHtml(
   const origin = (options.assetOrigin ?? '').replace(/\/$/, '');
   const logoSrc = `${origin}${SCHOOL_BRAND.logoPrintPath ?? SCHOOL_BRAND.logoPath}`;
   const autoPrint = Boolean(options.autoPrint);
+  const reportTitle = reportTitleForTerm(data.term);
 
   const rows = data.results
     .map(
@@ -82,7 +83,7 @@ export function buildReportCardHtml(
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${esc(SCHOOL_BRAND.shortName)} — ${esc(SCHOOL_BRAND.reportTitle)} — ${esc(data.studentName)}</title>
+  <title>${esc(SCHOOL_BRAND.shortName)} — ${esc(reportTitle)} — ${esc(data.studentName)}</title>
   <style>
     :root {
       --forest: #0b3d24;
@@ -618,7 +619,7 @@ export function buildReportCardHtml(
 
       <div class="titlebar">
         <div class="bar"></div>
-        <h2>${esc(SCHOOL_BRAND.reportTitle)}</h2>
+        <h2>${esc(reportTitle)}</h2>
         <div class="bar right"></div>
       </div>
 

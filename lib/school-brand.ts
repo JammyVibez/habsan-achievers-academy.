@@ -16,3 +16,15 @@ export const SCHOOL_BRAND = {
 export function schoolPhoneLine(): string {
   return SCHOOL_BRAND.phones.join(', ');
 }
+
+/**
+ * Name of the report card banner for a term.
+ * First Term = new term, Second Term = mid term, Third Term = end of term.
+ */
+export function reportTitleForTerm(term: string | null | undefined): string {
+  const value = String(term ?? '').toLowerCase();
+  if (/\b(first|1st)\b/.test(value) || /\bterm\s*1\b/.test(value)) return 'NEW TERM RESULT';
+  if (/\b(second|2nd)\b/.test(value) || /\bterm\s*2\b/.test(value)) return 'MID TERM RESULT';
+  if (/\b(third|3rd)\b/.test(value) || /\bterm\s*3\b/.test(value)) return 'END OF TERM RESULT';
+  return SCHOOL_BRAND.reportTitle;
+}

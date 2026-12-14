@@ -163,7 +163,7 @@ export function AdvancedResultChecker() {
           <CardHeader>
             <CardTitle>Check Your Results</CardTitle>
             <CardDescription>
-              Enter your admission number and result checking PIN to view and download your end-of-term
+              Enter your admission number and result checking PIN to view and download your term
               result.
             </CardDescription>
           </CardHeader>

@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { SCHOOL_BRAND, schoolPhoneLine } from '@/lib/school-brand';
+import { SCHOOL_BRAND, reportTitleForTerm, schoolPhoneLine } from '@/lib/school-brand';
 import { NIGERIAN_GRADING_SCALE } from '@/lib/grading';
 
 export type ReportCardViewData = {
@@ -198,7 +198,7 @@ export function ReportCardView({ data }: { data: ReportCardViewData }) {
           <div className="mb-4 flex items-center gap-3">
             <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#b98a2e]/70" />
             <h3 className="whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#16573a,#082a19)] px-5 py-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.22em] text-white shadow-sm sm:text-[11.5px]">
-              {SCHOOL_BRAND.reportTitle}
+              {reportTitleForTerm(data.term)}
             </h3>
             <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#b98a2e]/70" />
           </div>
