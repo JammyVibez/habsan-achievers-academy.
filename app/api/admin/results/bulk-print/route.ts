@@ -2,14 +2,24 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdminFromRequest } from '@/lib/require-admin-api';
-import { getCurrentTermAndSession, buildReportCardForStudent } from '@/lib/report-card';
+import { getCurrentTermAndSession, buildReportCardsForStudents } from '@/lib/report-card';
 import { buildReportCardHtml } from '@/lib/report-card-html';
 import { getClassCatalog } from '@/lib/class-catalog';
+import { SCHOOL_BRAND } from '@/lib/school-brand';
 
 export const dynamic = 'force-dynamic';
 
 const MAX_STUDENTS_PER_LIST = 1000;
-const MAX_STUDENTS_PER_BATCH = 25;
+const MAX_STUDENTS_PER_BATCH = 50;
+
+/** Public origin of this request, so logo links work behind a proxy too. */
+function resolveOrigin(request: NextRequest): string {
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+  if (!host) return request.nextUrl.origin;
+  const proto =
+    request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || request.nextUrl.protocol.replace(':', '');
+  return `${proto}://${host}`;
+}
 
 type StudentListRow = {
   id: string;
@@ -204,7 +214,13 @@ export async function POST(request: NextRequest) {
       },
     });
     const byId = new Map(students.map((student) => [student.id, student]));
-    const assetOrigin = new URL(request.url).origin;
+    const assetOrigin = resolveOrigin(request);
+    const logoPath = SCHOOL_BRAND.logoPrintPath ?? SCHOOL_BRAND.logoPath;
+    const logoSrc = `${assetOrigin}${logoPath}`;
+
+    // One shared query set for every student in this batch, then the same numbers as a single card.
+    const builtCards = await buildReportCardsForStudents(requestedIds, termId, sessionId);
+    const builtById = new Map(builtCards.map((card) => [card.studentId, card.payload]));
 
     const results: BatchResult[] = [];
 
@@ -231,7 +247,7 @@ export async function POST(request: NextRequest) {
       };
 
       try {
-        const payload = await buildReportCardForStudent(studentId, termId, sessionId);
+        const payload = builtById.get(studentId);
         if (!payload) {
           results.push({ ...base, status: 'skipped', reason: 'Student record or term was not found.' });
           continue;
@@ -255,6 +271,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       termName: term.termName,
+      logoSrc,
+      logoPath,
       count: results.length,
       results,
     });

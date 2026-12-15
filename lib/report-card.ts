@@ -67,65 +67,39 @@ function principalCommentFromAverage(average: number, overallGrade: string): str
   return 'Fair Result. Improve in weaker subjects.';
 }
 
-export async function buildReportCardForStudent(
-  studentId: string,
-  termId: string,
-  sessionId: string,
-): Promise<ReportCardPayload | null> {
-  const term = await prisma.term.findFirst({
-    where: { id: termId, sessionId },
-    include: { session: true },
-  });
-  if (!term) return null;
+type ReportStudentRecord = {
+  id: string;
+  admissionNumber: string;
+  classLevel: string;
+  user: { firstName: string; lastName: string };
+  results: Array<{
+    subjectId: string;
+    ca1: { toString(): string } | number;
+    ca2: { toString(): string } | number;
+    exam: { toString(): string } | number;
+    total: { toString(): string } | number;
+    grade: string | null;
+    remark: string | null;
+    subject: { name: string };
+  }>;
+};
 
-  const student = await prisma.student.findUnique({
-    where: { id: studentId },
-    include: {
-      user: true,
-      results: {
-        where: { termId, sessionId },
-        include: { subject: true },
-        orderBy: { subject: { name: 'asc' } },
-      },
-    },
-  });
+type AttendanceCounts = { present: number; absent: number; late: number };
 
-  if (!student) return null;
+type AssembleInput = {
+  student: ReportStudentRecord;
+  sessionName: string;
+  termName: string;
+  /** Totals per subject for the student's class. */
+  subjectTotals: Map<string, number[]>;
+  /** Final totals of every classmate, used for the class position. */
+  classFinalScores: number[];
+  attendance: AttendanceCounts;
+};
 
-  const session = term.session;
-  const classLevel = student.classLevel;
-
-  const classmates = await prisma.student.findMany({
-    where: { classLevel, status: 'active' },
-    select: { id: true },
-  });
-  const classmateIds = classmates.map((c) => c.id);
-
-  const classResults = classmateIds.length
-    ? await prisma.result.findMany({
-        where: {
-          termId,
-          sessionId,
-          studentId: { in: classmateIds },
-        },
-        select: {
-          studentId: true,
-          subjectId: true,
-          total: true,
-        },
-      })
-    : [];
-
-  const subjectTotals = new Map<string, number[]>();
-  const studentFinalTotals = new Map<string, number>();
-
-  for (const row of classResults) {
-    const total = decimalToNumber(row.total);
-    const list = subjectTotals.get(row.subjectId) ?? [];
-    list.push(total);
-    subjectTotals.set(row.subjectId, list);
-    studentFinalTotals.set(row.studentId, (studentFinalTotals.get(row.studentId) ?? 0) + total);
-  }
+/** The one place where a student's report card numbers are worked out. */
+function assembleReportCardPayload(input: AssembleInput): ReportCardPayload {
+  const { student, subjectTotals, classFinalScores, attendance } = input;
 
   const results: ReportSubjectRow[] = student.results.map((r) => {
     const ca1 = decimalToNumber(r.ca1);
@@ -172,25 +146,10 @@ export async function buildReportCardForStudent(
   const gpa = Math.round(gpaRaw * 10) / 10;
   const overallGrade = overallGradeFromGpa(gpa);
 
-  const classFinalScores = Array.from(studentFinalTotals.values());
   const classLowestFinalScore = classFinalScores.length ? Math.min(...classFinalScores) : null;
   const classHighestFinalScore = classFinalScores.length ? Math.max(...classFinalScores) : null;
   const classSizeWithTotals = classFinalScores.length;
   const overallPosition = determinePosition(totalFinalScore, classFinalScores);
-
-  const from = term.startDate;
-  const to = term.endDate;
-
-  const attendanceRows = await prisma.attendance.findMany({
-    where: {
-      studentId,
-      date: { gte: from, lte: to },
-    },
-  });
-
-  const daysPresent = attendanceRows.filter((a) => a.status === 'present').length;
-  const daysAbsent = attendanceRows.filter((a) => a.status === 'absent').length;
-  const daysLate = attendanceRows.filter((a) => a.status === 'late').length;
 
   const studentName = `${student.user.firstName} ${student.user.lastName}`.trim();
   const overallRemark = overallRemarkFromAverage(averageScore);
@@ -200,8 +159,8 @@ export async function buildReportCardForStudent(
     studentName,
     admissionNumber: student.admissionNumber,
     className: student.classLevel,
-    academicSession: session.sessionName,
-    term: term.termName,
+    academicSession: input.sessionName,
+    term: input.termName,
     results,
     gpa,
     overallGrade,
@@ -214,9 +173,9 @@ export async function buildReportCardForStudent(
     schoolClosed: '',
     nextTermBegins: '',
     attendance: {
-      daysPresent: daysPresent || 0,
-      daysAbsent: daysAbsent || 0,
-      daysLate: daysLate || 0,
+      daysPresent: attendance.present || 0,
+      daysAbsent: attendance.absent || 0,
+      daysLate: attendance.late || 0,
     },
     conduct: 'Good',
     comments: principalComment,
@@ -224,6 +183,139 @@ export async function buildReportCardForStudent(
     classTeacherComment: 'Satisfactory progress this term.',
     principalComment,
   };
+}
+
+export type BuiltReportCard = {
+  studentId: string;
+  /** Null when the term or the student was not found. */
+  payload: ReportCardPayload | null;
+};
+
+/**
+ * Builds report cards for many students with a fixed number of queries.
+ *
+ * The term, class totals and attendance are loaded once for the whole group,
+ * so a class of 40 students costs the same 5 queries as one student.
+ */
+export async function buildReportCardsForStudents(
+  studentIds: string[],
+  termId: string,
+  sessionId: string,
+): Promise<BuiltReportCard[]> {
+  const ids = [...new Set(studentIds)];
+  if (ids.length === 0) return [];
+
+  const term = await prisma.term.findFirst({
+    where: { id: termId, sessionId },
+    include: { session: true },
+  });
+  if (!term) return ids.map((studentId) => ({ studentId, payload: null }));
+
+  const students = await prisma.student.findMany({
+    where: { id: { in: ids } },
+    include: {
+      user: true,
+      results: {
+        where: { termId, sessionId },
+        include: { subject: true },
+        orderBy: { subject: { name: 'asc' } },
+      },
+    },
+  });
+  const studentById = new Map(students.map((student) => [student.id, student]));
+
+  const classLevels = [...new Set(students.map((student) => student.classLevel))];
+
+  const classmates = classLevels.length
+    ? await prisma.student.findMany({
+        where: { classLevel: { in: classLevels }, status: 'active' },
+        select: { id: true, classLevel: true },
+      })
+    : [];
+  const classmateClass = new Map(classmates.map((mate) => [mate.id, mate.classLevel]));
+  const classmateIds = classmates.map((mate) => mate.id);
+
+  const classResults = classmateIds.length
+    ? await prisma.result.findMany({
+        where: {
+          termId,
+          sessionId,
+          studentId: { in: classmateIds },
+        },
+        select: {
+          studentId: true,
+          subjectId: true,
+          total: true,
+        },
+      })
+    : [];
+
+  const subjectTotalsByClass = new Map<string, Map<string, number[]>>();
+  const finalTotalsByClass = new Map<string, Map<string, number>>();
+
+  for (const row of classResults) {
+    const classLevel = classmateClass.get(row.studentId);
+    if (!classLevel) continue;
+    const total = decimalToNumber(row.total);
+
+    const subjectTotals = subjectTotalsByClass.get(classLevel) ?? new Map<string, number[]>();
+    const list = subjectTotals.get(row.subjectId) ?? [];
+    list.push(total);
+    subjectTotals.set(row.subjectId, list);
+    subjectTotalsByClass.set(classLevel, subjectTotals);
+
+    const finalTotals = finalTotalsByClass.get(classLevel) ?? new Map<string, number>();
+    finalTotals.set(row.studentId, (finalTotals.get(row.studentId) ?? 0) + total);
+    finalTotalsByClass.set(classLevel, finalTotals);
+  }
+
+  const attendanceRows = await prisma.attendance.findMany({
+    where: {
+      studentId: { in: students.map((student) => student.id) },
+      date: { gte: term.startDate, lte: term.endDate },
+    },
+    select: { studentId: true, status: true },
+  });
+
+  const attendanceByStudent = new Map<string, AttendanceCounts>();
+  for (const row of attendanceRows) {
+    const counts = attendanceByStudent.get(row.studentId) ?? { present: 0, absent: 0, late: 0 };
+    if (row.status === 'present') counts.present += 1;
+    else if (row.status === 'absent') counts.absent += 1;
+    else if (row.status === 'late') counts.late += 1;
+    attendanceByStudent.set(row.studentId, counts);
+  }
+
+  return ids.map((studentId) => {
+    const student = studentById.get(studentId);
+    if (!student) return { studentId, payload: null };
+
+    const subjectTotals = subjectTotalsByClass.get(student.classLevel) ?? new Map<string, number[]>();
+    const classFinalScores = Array.from(
+      (finalTotalsByClass.get(student.classLevel) ?? new Map<string, number>()).values(),
+    );
+
+    return {
+      studentId,
+      payload: assembleReportCardPayload({
+        student,
+        sessionName: term.session.sessionName,
+        termName: term.termName,
+        subjectTotals,
+        classFinalScores,
+        attendance: attendanceByStudent.get(studentId) ?? { present: 0, absent: 0, late: 0 },
+      }),
+    };
+  });
+}
+
+export async function buildReportCardForStudent(
+  studentId: string,
+  termId: string,
+  sessionId: string,
+): Promise<ReportCardPayload | null> {
+  const [built] = await buildReportCardsForStudents([studentId], termId, sessionId);
+  return built?.payload ?? null;
 }
 
 export async function getCurrentTermAndSession(): Promise<{

@@ -8,80 +8,118 @@ export function yieldToBrowser(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-/**
- * Draws one report card HTML into a hidden frame at A4 width and turns the
- * `.sheet` element into a canvas. The hidden frame keeps the report styles away
- * from the admin page and gives the browser a fixed A4 width to lay out.
- */
-async function renderReportCardCanvas(html: string): Promise<HTMLCanvasElement> {
-  // Loaded on demand so the admin page stays light until a PDF is requested.
-  const html2canvas = (await import('html2canvas')).default;
+/** The logo, loaded once, so every card does not fetch it again. */
+export type LogoReplacement = { url: string; dataUrl: string } | null;
+
+/** ~168 DPI on A4: sharp in print, and about a third less work than double size. */
+const RENDER_SCALE = 1.75;
+
+/** One hidden frame is reused for every card, so the browser keeps styles and images warm. */
+let reusableFrame: HTMLIFrameElement | null = null;
+
+function getHiddenFrame(): HTMLIFrameElement {
+  if (reusableFrame && reusableFrame.isConnected) return reusableFrame;
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   frame.tabIndex = -1;
   frame.style.cssText =
     'position:fixed;left:-10000px;top:0;width:900px;height:1300px;border:0;visibility:hidden;pointer-events:none;';
   document.body.appendChild(frame);
+  reusableFrame = frame;
+  return frame;
+}
 
+/** Fetches the school logo once and turns it into a data URL. */
+export async function loadLogoDataUrl(url: string): Promise<LogoReplacement> {
   try {
-    const doc = frame.contentDocument;
-    if (!doc) throw new Error('Could not prepare the report card page.');
-
-    const loaded = new Promise<void>((resolve) => {
-      frame.addEventListener('load', () => resolve(), { once: true });
+    const response = await fetch(url, { credentials: 'same-origin', cache: 'force-cache' });
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('Could not read the school logo.'));
+      reader.readAsDataURL(blob);
     });
-    doc.open();
-    doc.write(html);
-    doc.close();
-    if (doc.readyState !== 'complete') {
-      await Promise.race([loaded, new Promise<void>((resolve) => setTimeout(resolve, 4000))]);
-    }
-
-    // Print layout: no buttons, no page margins, no drop shadow.
-    const printStyle = doc.createElement('style');
-    printStyle.textContent =
-      '.actions{display:none!important}html,body{margin:0!important;padding:0!important;background:#ffffff!important}' +
-      '.sheet{margin:0!important;box-shadow:none!important;width:210mm!important;min-height:297mm!important}';
-    doc.head.appendChild(printStyle);
-
-    const images = Array.from(doc.images);
-    await Promise.all(
-      images.map((image) =>
-        image.complete
-          ? Promise.resolve()
-          : new Promise<void>((resolve) => {
-              image.addEventListener('load', () => resolve(), { once: true });
-              image.addEventListener('error', () => resolve(), { once: true });
-              setTimeout(resolve, 4000);
-            }),
-      ),
-    );
-
-    const sheet = doc.querySelector('.sheet') as HTMLElement | null;
-    if (!sheet) throw new Error('The report card page was empty.');
-
-    const canvas = await html2canvas(sheet, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: false,
-      backgroundColor: '#ffffff',
-      logging: false,
-      windowWidth: 900,
-      windowHeight: 1300,
-    });
-
-    if (!canvas.width || !canvas.height) {
-      throw new Error('The report card image was empty.');
-    }
-    return canvas;
-  } finally {
-    frame.remove();
+    return { url, dataUrl };
+  } catch {
+    return null;
   }
+}
+
+function withInlineLogo(html: string, logo?: LogoReplacement): string {
+  if (!logo?.url || !logo.dataUrl) return html;
+  return html.split(logo.url).join(logo.dataUrl);
+}
+
+/**
+ * Draws one report card HTML into the hidden frame at A4 width and turns the
+ * `.sheet` element into a canvas. The hidden frame keeps the report styles away
+ * from the admin page and gives the browser a fixed A4 width to lay out.
+ */
+async function renderReportCardCanvas(html: string, logo?: LogoReplacement): Promise<HTMLCanvasElement> {
+  // Loaded on demand so the admin page stays light until a PDF is requested.
+  const html2canvas = (await import('html2canvas')).default;
+  const frame = getHiddenFrame();
+
+  await new Promise<void>((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    frame.addEventListener('load', done, { once: true });
+    frame.srcdoc = withInlineLogo(html, logo);
+    setTimeout(done, 8000);
+  });
+
+  // Read the document after the load: srcdoc replaces the old document object.
+  const doc = frame.contentDocument;
+  if (!doc) throw new Error('Could not prepare the report card page.');
+
+  // Print layout: no buttons, no page margins, no drop shadow.
+  const printStyle = doc.createElement('style');
+  printStyle.textContent =
+    '.actions{display:none!important}html,body{margin:0!important;padding:0!important;background:#ffffff!important}' +
+    '.sheet{margin:0!important;box-shadow:none!important;width:210mm!important;min-height:297mm!important}';
+  doc.head.appendChild(printStyle);
+
+  const images = Array.from(doc.images);
+  await Promise.all(
+    images.map((image) =>
+      image.complete
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => {
+            image.addEventListener('load', () => resolve(), { once: true });
+            image.addEventListener('error', () => resolve(), { once: true });
+            setTimeout(resolve, 4000);
+          }),
+    ),
+  );
+
+  const sheet = doc.querySelector('.sheet') as HTMLElement | null;
+  if (!sheet) throw new Error('The report card page was empty.');
+
+  const canvas = await html2canvas(sheet, {
+    scale: RENDER_SCALE,
+    useCORS: true,
+    allowTaint: false,
+    backgroundColor: '#ffffff',
+    logging: false,
+    windowWidth: 900,
+    windowHeight: 1300,
+  });
+
+  if (!canvas.width || !canvas.height) {
+    throw new Error('The report card image was empty.');
+  }
+  return canvas;
 }
 
 /** Fits one A4-proportioned image on the current PDF page, keeping the page count at one. */
 function addCanvasPage(pdf: jsPDF, canvas: HTMLCanvasElement): void {
-  const image = canvas.toDataURL('image/jpeg', 0.95);
+  const image = canvas.toDataURL('image/jpeg', 0.9);
   const ratio = canvas.height / canvas.width;
   const pageRatio = PAGE_HEIGHT_MM / PAGE_WIDTH_MM;
 
@@ -103,6 +141,8 @@ export class ResultPdfBuilder {
   private pdf: jsPDF | null = null;
   private pages = 0;
 
+  constructor(private logo?: LogoReplacement) {}
+
   get pageCount(): number {
     return this.pages;
   }
@@ -116,7 +156,7 @@ export class ResultPdfBuilder {
   }
 
   async addCard(html: string): Promise<void> {
-    const [pdf, canvas] = await Promise.all([this.getPdf(), renderReportCardCanvas(html)]);
+    const [pdf, canvas] = await Promise.all([this.getPdf(), renderReportCardCanvas(html, this.logo)]);
     if (this.pages > 0) pdf.addPage();
     addCanvasPage(pdf, canvas);
     this.pages += 1;
@@ -129,8 +169,8 @@ export class ResultPdfBuilder {
 }
 
 /** Builds one single-page PDF for one report card. */
-export async function buildSingleResultPdf(html: string): Promise<Blob> {
-  const builder = new ResultPdfBuilder();
+export async function buildSingleResultPdf(html: string, logo?: LogoReplacement): Promise<Blob> {
+  const builder = new ResultPdfBuilder(logo);
   await builder.addCard(html);
   return builder.toBlob();
 }

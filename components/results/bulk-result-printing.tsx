@@ -29,10 +29,12 @@ import {
   buildCombinedPrintDocument,
   buildSingleResultPdf,
   downloadBlob,
+  loadLogoDataUrl,
   openPrintWindow,
   safeFilePart,
   writePrintWindow,
   yieldToBrowser,
+  type LogoReplacement,
 } from '@/lib/bulk-print-pdf';
 
 type StudentOption = {
@@ -80,7 +82,22 @@ type ProgressState = {
   label: string;
 };
 
-const BATCH_SIZE = 10;
+const BATCH_SIZE = 25;
+
+/** Loads the logo from this page's own address, then swaps it in where the card HTML expects it. */
+async function loadCardLogo(htmlLogoSrc: string, logoPath: string): Promise<LogoReplacement> {
+  if (!htmlLogoSrc) return null;
+  let fetchUrl = htmlLogoSrc;
+  if (logoPath) {
+    try {
+      fetchUrl = new URL(logoPath, window.location.origin).toString();
+    } catch {
+      // Keep the server address if the browser cannot parse the path.
+    }
+  }
+  const loaded = await loadLogoDataUrl(fetchUrl);
+  return loaded ? { url: htmlLogoSrc, dataUrl: loaded.dataUrl } : null;
+}
 
 function statusLabel(status: ReportStatus) {
   switch (status) {
@@ -381,6 +398,8 @@ export function BulkResultPrinting() {
     setProgress({ done: 0, total: targets.length, label: 'Collecting results…' });
 
     const readyCards: ReadyCard[] = [];
+    let logoSource = '';
+    let logoPath = '';
     let usedPrintWindow = false;
     let printWindowOpen = Boolean(printWin);
 
@@ -396,7 +415,8 @@ export function BulkResultPrinting() {
       for (let start = 0; start < targets.length; start += BATCH_SIZE) {
         if (canceledRef.current) break;
         const batch = targets.slice(start, start + BATCH_SIZE);
-        let batchData: { results?: Array<Record<string, unknown>> } | null = null;
+        let batchData: { results?: Array<Record<string, unknown>>; logoSrc?: string; logoPath?: string } | null =
+          null;
         let batchError: string | null = null;
 
         try {
@@ -408,7 +428,18 @@ export function BulkResultPrinting() {
           });
           const { data, error: replyError } = await readJson(res);
           if (replyError) batchError = replyError;
-          else batchData = data as { results?: Array<Record<string, unknown>> };
+          else
+            batchData = data as {
+              results?: Array<Record<string, unknown>>;
+              logoSrc?: string;
+              logoPath?: string;
+            };
+          if (batchData && typeof batchData.logoSrc === 'string' && batchData.logoSrc) {
+            logoSource = batchData.logoSrc;
+          }
+          if (batchData && typeof batchData.logoPath === 'string' && batchData.logoPath) {
+            logoPath = batchData.logoPath;
+          }
         } catch {
           batchError = 'The connection was lost while building these report cards.';
         }
@@ -476,7 +507,12 @@ export function BulkResultPrinting() {
         }
         const title = `Report cards — ${termName || 'Selected term'}`;
         const subtitle = `${readyCards.length} student${readyCards.length === 1 ? '' : 's'} · ${sessionName} · ${termName}. Each report card starts on a new page.`;
-        const doc = buildCombinedPrintDocument({ cards: readyCards, title, subtitle });
+        // The print tab starts at about:blank, so the logo needs the public address of this page.
+        const printLogoUrl = logoPath ? new URL(logoPath, window.location.origin).toString() : logoSource;
+        const printCards = logoSource
+          ? readyCards.map((card) => ({ html: card.html.split(logoSource).join(printLogoUrl) }))
+          : readyCards;
+        const doc = buildCombinedPrintDocument({ cards: printCards, title, subtitle });
         if (!doc) {
           closePrintWindow();
           throw new Error('The report cards were empty.');
@@ -490,7 +526,8 @@ export function BulkResultPrinting() {
         if (readyCards.length === 0) {
           throw new Error('No report cards could be prepared. Check the report below for details.');
         }
-        const builder = new ResultPdfBuilder();
+        const logo = await loadCardLogo(logoSource, logoPath);
+        const builder = new ResultPdfBuilder(logo);
         const failedInPdf: string[] = [];
 
         for (let index = 0; index < readyCards.length; index += 1) {
@@ -547,12 +584,13 @@ export function BulkResultPrinting() {
         if (readyCards.length === 0) {
           throw new Error('No report cards could be prepared. Check the report below for details.');
         }
+        const logo = await loadCardLogo(logoSource, logoPath);
         for (let index = 0; index < readyCards.length; index += 1) {
           if (canceledRef.current) break;
           const card = readyCards[index];
           const row = rows.find((item) => item.studentId === card.studentId);
           try {
-            const blob = await buildSingleResultPdf(card.html);
+            const blob = await buildSingleResultPdf(card.html, logo);
             const fileName = `${safeFilePart(`${card.className}-${card.admissionNumber}-${termName}`)}.pdf`;
             const url = URL.createObjectURL(blob);
             blobUrlsRef.current.push(url);
@@ -929,7 +967,7 @@ export function BulkResultPrinting() {
 
           <p className="text-xs text-muted-foreground">
             Bulk Print opens a print-ready tab with all report cards. Use “Print / Save as PDF” there. The PDF buttons
-            save files to your device. Large classes are processed in batches, so the page stays usable.
+            save files to your device.             Large classes are processed in batches of 25, so the page stays usable.
           </p>
 
           {printDoc && (
