@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ResultUploadForm } from "@/components/teacher/result-upload-form"
 import { ManageResultsTable, type ManageResultRow } from "@/components/results/manage-results-table"
+import { BulkResultPrinting } from "@/components/results/bulk-result-printing"
 import { Upload, Download } from "lucide-react"
 import { readJson } from "@/lib/api-json"
 
@@ -202,6 +203,7 @@ export default function AdminResultsPage() {
           <TabsTrigger value="by-class">Manage uploaded</TabsTrigger>
           <TabsTrigger value="by-subject">By Subject</TabsTrigger>
           <TabsTrigger value="report-cards">Report Cards</TabsTrigger>
+          <TabsTrigger value="bulk-print">Bulk Print</TabsTrigger>
         </TabsList>
 
         <TabsContent value="upload">
@@ -398,6 +400,10 @@ export default function AdminResultsPage() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="bulk-print">
+          <BulkResultPrinting />
         </TabsContent>
       </Tabs>
     </div>
