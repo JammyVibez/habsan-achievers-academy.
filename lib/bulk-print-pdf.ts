@@ -208,7 +208,6 @@ export function buildCombinedPrintDocument(params: {
     @media print{
       html,body{margin:0!important;padding:0!important;background:#ffffff!important}
       .bulk-bar{display:none!important}
-      .sheet{margin:0!important;box-shadow:none!important;width:auto!important;min-height:auto!important}
     }`;
 
   return `<!DOCTYPE html>

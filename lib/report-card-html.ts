@@ -574,15 +574,31 @@ export function buildReportCardHtml(
     }
     .actions button.secondary { background: #46554b; }
     @media print {
-      body { background: #fff; }
+      html, body { margin: 0 !important; padding: 0 !important; background: #fff; }
+      /* One sheet is always exactly one A4 page: it fits inside the page box and never splits. */
       .sheet {
-        margin: 0;
-        box-shadow: none;
-        width: auto;
-        min-height: auto;
+        width: 209.5mm;
+        height: 296.5mm;
+        min-height: 0;
+        margin: 0 auto !important;
+        padding: 9mm 10mm 9mm;
+        box-shadow: none !important;
+        overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        break-after: page;
+        page-break-after: always;
+      }
+      .sheet:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .content {
+        min-height: 0;
+        height: 100%;
       }
       .actions { display: none !important; }
-      @page { size: A4 portrait; margin: 6mm; }
+      @page { size: A4 portrait; margin: 0; }
     }
   </style>
 </head>
